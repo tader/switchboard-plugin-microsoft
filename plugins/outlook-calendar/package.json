@@ -2,5 +2,6 @@
   "name": "switchboard-plugin-outlook-calendar",
   "version": "1.4.0",
   "private": true,
+  "license": "MIT",
   "type": "module"
 }
