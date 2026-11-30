@@ -210,6 +210,7 @@ export interface AuthenticationBrowserDiagnostics {
   exitCode: number | null;
   signal: string | null;
   ready: boolean;
+  /** A programmatic close/owner stop preceded the first failure, not inferred user intent. */
   expectedShutdown: boolean;
 }
 export interface AuthenticationBrowserFailure extends Error {
