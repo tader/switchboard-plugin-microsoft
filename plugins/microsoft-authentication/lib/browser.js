@@ -48,7 +48,6 @@ async function tokenResponse(response) {
 export async function captureRefreshResponse(page, cdp, { signal, timeout = 300_000, app = 'outlook' } = {}) {
   const clientId = app === 'teams' ? TEAMS_CLIENT_ID : CLIENT_ID;
   const origins = app === 'teams' ? TEAMS_ORIGINS : ORIGINS;
-  await page.call('Network.enable', { maxTotalBufferSize: 2 * 1024 * 1024, maxResourceBufferSize: 512 * 1024 });
   return new Promise((resolve, reject) => {
     const requests = new Map(), extraHeaders = new Map(); let settled = false;
     const sessions = new Map([[page.sessionId, page]]);
@@ -61,8 +60,16 @@ export async function captureRefreshResponse(page, cdp, { signal, timeout = 300_
     };
     const abort = () => finish(fail('refresh_check_cancelled', 'Microsoft authentication cancelled.'));
     const unsubscribe = cdp.subscribe(event => {
-      if (settled || !sessions.has(event.sessionId)) return;
-      const p = event.params;
+      if (settled) return;
+      const p = event.params ?? {};
+      // Flattened primary detach events are browser-scoped (no event.sessionId).
+      // Child workers/iframes detach through their parent and must not end sign-in.
+      if ((event.method === 'Target.detachedFromTarget' && p.sessionId === page.sessionId) ||
+          (event.method === 'Target.targetDestroyed' && page.targetId && p.targetId === page.targetId)) {
+        finish(fail('refresh_window_closed', 'Microsoft sign-in window closed. Try again to sign in.'));
+        return;
+      }
+      if (!sessions.has(event.sessionId)) return;
       if (event.method === 'Target.attachedToTarget') {
         const child = { call: (method, args) => cdp.call(method, args, p.sessionId) };
         sessions.set(p.sessionId, child);
@@ -140,10 +147,16 @@ export async function captureRefreshResponse(page, cdp, { signal, timeout = 300_
     cdp.exit?.then(() => finish(fail('refresh_browser_closed', 'The authentication browser closed before refresh-token capture.')));
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) { abort(); return; }
-    page.call('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true })
-      .then(() => page.call('Page.navigate', { url: app === 'teams' ? 'https://teams.microsoft.com/v2/' : 'https://outlook.cloud.microsoft/' })).then(result => {
+    (async () => {
+      // Install lifecycle observation before the first page command so closing
+      // the primary window during setup cannot leave a capture wait behind.
+      await page.call('Network.enable', { maxTotalBufferSize: 2 * 1024 * 1024, maxResourceBufferSize: 512 * 1024 });
+      if (settled) return;
+      await page.call('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+      if (settled) return;
+      const result = await page.call('Page.navigate', { url: app === 'teams' ? 'https://teams.microsoft.com/v2/' : 'https://outlook.cloud.microsoft/' });
       if (result.errorText) finish(fail('refresh_navigation_failed', 'Could not open Microsoft for authentication.'));
-    }, () => finish(fail('refresh_navigation_failed', 'Could not open Microsoft for authentication.')));
+    })().catch(() => finish(fail('refresh_navigation_failed', 'Could not open Microsoft for authentication.')));
   });
 }
 
