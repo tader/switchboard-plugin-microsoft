@@ -464,3 +464,44 @@ for (const code of ['peer_offline', 'account_mismatch', 'cancelled', 'permission
     } finally { globalThis.fetch = original; }
   });
 }
+
+test('failed reconnect logs one safe diagnostic, preserves credentials and can immediately retry the same profile', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async url => String(url).includes('/token')
+    ? response({ access_token: 'fixture-access', refresh_token: 'fixture-renewed', token_type: 'Bearer', expires_in: 3600, scope: `${graph}/User.Read` })
+    : response({ id: oid, mail: 'fixture@example.test' });
+  const connection = { credentials: { profile: '44444444-4444-4444-8444-444444444444', bundle: bundle() } };
+  const previous = structuredClone(connection.credentials);
+  const shared = { id: 'fixture-profile' }; let captures = 0;
+  const logs = [];
+  const failure = Object.assign(new Error('fixture-secret'), { code: 'browser_exited', browserFailure: { exitCode: null, signal: 'SIGSEGV', ready: true, expectedShutdown: false, stderr: 'fixture-secret' } });
+  const plugin = setupAuthentication({ dataDir: '/unused', settings: {}, capabilities: { deviceBrowser: true }, browserProfiles: {}, log: { warn: line => logs.push(line) } }, {
+    captureBrowser: async (_directory, options) => {
+      assert.equal(options.sharedProfile, shared); assert.equal(options.silent, false);
+      if (++captures === 1) { options.diagnostics.phase('cookies_seed'); throw failure; }
+      return bundle();
+    },
+  });
+  try {
+    const method = plugin.services[0].authMethods[0];
+    const flow = await method.connect({ config: {}, connection, browserProfile: shared });
+    await new Promise(resolve => setImmediate(resolve));
+    await assert.rejects(method.poll({ pending: flow.pending }), error => error === failure);
+    assert.equal(logs.length, 1);
+    assert.deepEqual(JSON.parse(logs[0].slice('Browser sign-in diagnostic '.length)), { phase: 'cookies_seed', exitCode: null, signal: 'SIGSEGV', ready: true, expectedShutdown: false });
+    assert.ok(!logs[0].includes('fixture-secret'));
+    assert.deepEqual(connection.credentials, previous);
+    const retry = await method.connect({ config: {}, connection, browserProfile: shared });
+    let result;
+    for (let i = 0; i < 20; i++) {
+      result = await method.poll({ pending: retry.pending });
+      if (!result.wait) break;
+      await new Promise(resolve => setImmediate(resolve));
+    }
+    assert.equal(result.credentials.profile, previous.profile);
+    assert.equal(result.credentials.bundle.refreshToken, 'fixture-renewed');
+    assert.equal(result.credentials.coreProfile, true);
+    assert.deepEqual(connection.credentials, previous);
+    assert.equal(logs.length, 1, 'successful retry emits no failure diagnostic');
+  } finally { await plugin.dispose(); globalThis.fetch = original; }
+});

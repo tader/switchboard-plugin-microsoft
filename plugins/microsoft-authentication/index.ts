@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { PluginContext, Connection, AuthMethod, AuthenticationProfile } from './types/api.d.ts';
 import { browserAuthorization } from './lib/browser-presentation.js';
 import { acquireBrowserRefresh } from './lib/browser.js';
+import { captureDiagnostics } from './lib/browser-diagnostics.js';
 import { FORMAT, GRAPH, TEAMS_CLIENT_ID, RESOURCES, fresh, refresh, identify, validateBundle, fail, type Bundle } from './lib/session.js';
 
 interface Credentials { profile: string; coreProfile?: boolean; bundle: Bundle }
@@ -23,7 +24,10 @@ export default function setup(ctx: PluginContext, { captureBrowser = acquireBrow
     if (flow.newProfile && !flow.coreProfile) await fs.rm(profilePath(ctx.dataDir, flow.profile), {recursive:true,force:true});
   }
   async function capture(profile: string, silent: boolean, previous?: Bundle, signal?: AbortSignal, shared?: AuthenticationProfile) {
-    const captured = await captureBrowser(profilePath(ctx.dataDir, profile), { silent, browserPath: ctx.settings.browserPath, signal, sharedProfile: shared });
+    const diagnostics = captureDiagnostics((message: string) => ctx.log?.warn(message));
+    let captured;
+    try { captured = await captureBrowser(profilePath(ctx.dataDir, profile), { silent, browserPath: ctx.settings.browserPath, signal, sharedProfile: shared, diagnostics }); }
+    catch (error) { diagnostics.report(error); throw error; }
     if (previous && (previous.identity.tenant !== captured.identity.tenant || previous.identity.oid !== captured.identity.oid)) throw fail('account_mismatch', 'Sign in with the existing Microsoft account.', 403);
     return refresh(captured, { signal });
   }
