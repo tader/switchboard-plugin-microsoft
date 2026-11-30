@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { captureRefreshResponse } from '../plugins/microsoft-authentication/lib/browser.js';
 import { CLIENT_ID } from '../plugins/microsoft-authentication/lib/session.js';
+import { acquireBrowserRefresh } from '../plugins/microsoft-authentication/lib/browser.js';
+import { captureDiagnostics } from '../plugins/microsoft-authentication/lib/browser-diagnostics.js';
 
 function fixture({ origin = 'https://outlook.cloud.microsoft', host = 'login.microsoftonline.com', clientId = CLIENT_ID, autoResponse = true } = {}) {
   const listeners = new Set();
@@ -158,4 +160,79 @@ test('primary closure disposes the temporary context without copying partial coo
   assert.deepEqual(calls.filter(([method]) => method === 'Storage.setCookies'), [['Storage.setCookies', { browserContextId: 'isolated', cookies: [] }]]);
   assert.deepEqual(calls.at(-1), ['Target.disposeBrowserContext', { browserContextId: 'isolated' }]);
   assert.equal(f.listeners.size, 0);
+});
+
+for (const phase of ['context_create', 'cookies_read', 'cookies_seed', 'page_create', 'network_setup', 'autoattach_setup', 'navigation', 'cookies_read_updated', 'cookies_persist']) {
+  test(`acquisition reports ${phase} before cleanup changes the active phase`, async () => {
+    const f = fixture(), logs = [], diagnostics = captureDiagnostics(line => logs.push(line));
+    const failure = new Error('fixture-secret');
+    const step = name => { if (name === phase) throw failure; };
+    f.cdp.call = async (method, params) => {
+      if (method === 'Target.createBrowserContext') { step('context_create'); return { browserContextId: 'isolated' }; }
+      if (method === 'Storage.getCookies') { step(params?.browserContextId ? 'cookies_read_updated' : 'cookies_read'); return { cookies: [] }; }
+      if (method === 'Storage.setCookies') step(params.browserContextId ? 'cookies_seed' : 'cookies_persist');
+      return {};
+    };
+    f.cdp.page = async () => { step('page_create'); return f.page; };
+    const call = f.page.call.bind(f.page);
+    f.page.call = async (method, params) => {
+      step(({ 'Network.enable': 'network_setup', 'Target.setAutoAttach': 'autoattach_setup', 'Page.navigate': 'navigation' })[method]);
+      return call(method, params);
+    };
+    const sharedProfile = { run: (_, fn) => fn(f.cdp, new AbortController().signal) };
+    await assert.rejects(acquireBrowserRefresh('/unused', { app: 'outlook', sharedProfile, diagnostics }), error => { diagnostics.report(error); return true; });
+    assert.equal(logs.length, 1);
+    assert.equal(JSON.parse(logs[0].slice('Browser sign-in diagnostic '.length)).phase, phase);
+    assert.ok(!logs[0].includes('fixture-secret'));
+    assert.equal(f.listeners.size, 0);
+  });
+}
+
+test('fatal browser failure while waiting retains its phase and metadata across run cleanup', async () => {
+  const f = fixture({ autoResponse: false }), logs = [], diagnostics = captureDiagnostics(line => logs.push(line));
+  let terminate;
+  f.cdp.failure = new Promise(resolve => { terminate = resolve; });
+  const controller = new AbortController();
+  f.cdp.call = async method => method === 'Target.createBrowserContext' ? { browserContextId: 'isolated' } : { cookies: [] };
+  f.cdp.page = async () => f.page;
+  const sharedProfile = { async run(_, fn) {
+    const work = fn(f.cdp, controller.signal);
+    try { return await Promise.race([work, f.cdp.failure.then(error => { throw error; })]); }
+    finally { controller.abort(); await work.catch(() => {}); }
+  } };
+  const error = Object.assign(new Error('fixture-secret'), { browserFailure: { exitCode: null, signal: 'SIGSEGV', ready: true, expectedShutdown: false } });
+  const acquisition = acquireBrowserRefresh('/unused', { sharedProfile, diagnostics });
+  const check = assert.rejects(acquisition, actual => { assert.equal(actual, error); diagnostics.report(actual); return true; });
+  await f.navigation;
+  await new Promise(resolve => setImmediate(resolve));
+  terminate(error);
+  await check;
+  assert.deepEqual(JSON.parse(logs[0].slice('Browser sign-in diagnostic '.length)), { phase: 'capture_wait', exitCode: null, signal: 'SIGSEGV', ready: true, expectedShutdown: false });
+  assert.equal(f.listeners.size, 0);
+});
+
+test('late navigation completion cannot overwrite a cookie-persistence failure phase', async () => {
+  const f = fixture(), logs = [], diagnostics = captureDiagnostics(line => logs.push(line));
+  let finishNavigation;
+  const call = f.page.call.bind(f.page);
+  f.page.call = async (method, params) => {
+    if (method === 'Page.navigate') {
+      const pending = new Promise(resolve => { finishNavigation = resolve; });
+      await call(method, params);
+      return pending;
+    }
+    return call(method, params);
+  };
+  f.cdp.call = async (method, params) => {
+    if (method === 'Target.createBrowserContext') return { browserContextId: 'isolated' };
+    if (method === 'Storage.setCookies' && !params.browserContextId) {
+      finishNavigation({});
+      await new Promise(resolve => setImmediate(resolve));
+      throw Error('fixture-secret');
+    }
+    return { cookies: [] };
+  };
+  f.cdp.page = async () => f.page;
+  await assert.rejects(acquireBrowserRefresh('/unused', { app: 'outlook', diagnostics, sharedProfile: { run: (_, fn) => fn(f.cdp, new AbortController().signal) } }), error => { diagnostics.report(error); return true; });
+  assert.equal(JSON.parse(logs[0].slice('Browser sign-in diagnostic '.length)).phase, 'cookies_persist');
 });

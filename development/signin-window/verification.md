@@ -71,3 +71,32 @@ without claiming Chrome exited. The form retains the connection and exposes
 Continue; polling receives the failure after cleanup, so retry cannot race the
 previous lease. Rendered dialog layout, native focus and screen-reader behavior
 remain unverified.
+
+## Bounded capture diagnostics
+
+Each failed browser acquisition now emits at most one small warning through the
+existing plugin log, whose in-memory ring retains at most 200 entries. Successful
+acquisitions emit none. The record has five fixed fields: a capture-phase enum,
+allowlisted numeric exit code and signal, readiness, and expected shutdown. Older
+core versions remain supported with null lifecycle fields. No error message,
+stack, stderr, URL, CDP payload, profile path, account identifier or credential is
+formatted. Logging failures cannot replace the authentication outcome.
+
+Core's optional terminal-failure promise records the active phase before command
+rejection or context cleanup. Local capture errors are recorded before finally
+blocks. A completed navigation response cannot reset the phase after capture has
+already settled. Only browser acquisition is wrapped: account identity checks
+and HTTP credential renewal retain their existing behavior.
+
+Tests cover each shared-context acquisition step, native-style failure while
+waiting for capture, phase retention through cleanup, one record after repeated
+report calls, secret sentinels, invalid metadata, unavailable/throwing loggers,
+and older cores without diagnostics. Authentication-method coverage verifies a
+failed reconnect logs once, preserves previous credentials, and immediately
+completes a successful retry with the same profile without an additional warning.
+These tests use synthetic browser/provider data only. They do not establish the
+cause of any native browser crash. Independent review precedes new packaging.
+
+TypeScript passed. The full plugin suite passed all 352 tests on Node 24.22.3.
+A subsequently added late-navigation regression also passed with the entire
+24-test browser file; the full suite was not repeated for that additional test.

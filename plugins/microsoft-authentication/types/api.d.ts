@@ -205,8 +205,20 @@ export interface CredentialProvider {
   format: string;
   provide(conn: Connection, opts: { forceAuthentication: boolean; signal?: AbortSignal; persistCredentials(credentials: any): void | Promise<void> }): Promise<Omit<CredentialBundle, 'format'> & { credentials?: any }>;
 }
+/** Allowlisted lifecycle metadata; contains no browser output or request/profile data. */
+export interface AuthenticationBrowserDiagnostics {
+  exitCode: number | null;
+  signal: string | null;
+  ready: boolean;
+  expectedShutdown: boolean;
+}
+export interface AuthenticationBrowserFailure extends Error {
+  browserFailure?: Readonly<AuthenticationBrowserDiagnostics>;
+}
 /** Private pipe control, available only for the duration of run(). No TCP endpoint. */
 export interface AuthenticationBrowser {
+  /** Optional on older runtimes; resolves with the first terminal failure. */
+  failure?: Promise<AuthenticationBrowserFailure>;
   call(method: string, params?: any, sessionId?: string, timeout?: number): Promise<any>;
   subscribe(listener: (event: any) => void): () => void;
   page(url: string, browserContextId?: string): Promise<AuthenticationPage>;

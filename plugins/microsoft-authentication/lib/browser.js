@@ -45,7 +45,7 @@ async function tokenResponse(response) {
   } finally { reader.releaseLock(); }
 }
 
-export async function captureRefreshResponse(page, cdp, { signal, timeout = 300_000, app = 'outlook' } = {}) {
+export async function captureRefreshResponse(page, cdp, { signal, timeout = 300_000, app = 'outlook', diagnostics } = {}) {
   const clientId = app === 'teams' ? TEAMS_CLIENT_ID : CLIENT_ID;
   const origins = app === 'teams' ? TEAMS_ORIGINS : ORIGINS;
   return new Promise((resolve, reject) => {
@@ -54,6 +54,7 @@ export async function captureRefreshResponse(page, cdp, { signal, timeout = 300_
     const observed = { microsoftRequests: 0, clientRequests: 0, successfulResponses: 0, targetFailures: 0 };
     const finish = (error, value) => {
       if (settled) return;
+      if (error) diagnostics?.failed(error);
       settled = true; clearTimeout(timer); unsubscribe(); signal?.removeEventListener('abort', abort);
       requests.clear(); extraHeaders.clear(); sessions.clear();
       if (error) reject(error); else resolve(value);
@@ -150,52 +151,71 @@ export async function captureRefreshResponse(page, cdp, { signal, timeout = 300_
     (async () => {
       // Install lifecycle observation before the first page command so closing
       // the primary window during setup cannot leave a capture wait behind.
+      diagnostics?.phase('network_setup');
       await page.call('Network.enable', { maxTotalBufferSize: 2 * 1024 * 1024, maxResourceBufferSize: 512 * 1024 });
       if (settled) return;
+      diagnostics?.phase('autoattach_setup');
       await page.call('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
       if (settled) return;
+      diagnostics?.phase('navigation');
       const result = await page.call('Page.navigate', { url: app === 'teams' ? 'https://teams.microsoft.com/v2/' : 'https://outlook.cloud.microsoft/' });
+      if (settled) return;
       if (result.errorText) finish(fail('refresh_navigation_failed', 'Could not open Microsoft for authentication.'));
+      else diagnostics?.phase('capture_wait');
     })().catch(() => finish(fail('refresh_navigation_failed', 'Could not open Microsoft for authentication.')));
   });
 }
 
-export async function acquireBrowserRefresh(directory, { silent = false, browserPath, signal, app = 'teams', sharedProfile } = {}, {
+export async function acquireBrowserRefresh(directory, { silent = false, browserPath, signal, app = 'teams', sharedProfile, diagnostics } = {}, {
   createCDP = (exe, dir, options) => new CDP(exe, dir, options), discoverBrowser = findBrowser,
 } = {}) {
+  diagnostics?.phase('browser_start');
   signal?.throwIfAborted();
   if (sharedProfile) return sharedProfile.run({ headless: silent, browserPath, signal, timeoutMs: silent ? 75_000 : 330_000 }, async (cdp, signal) => {
     // An ephemeral app context has no cached access token to conceal the exchange.
     // Copy cookies in memory for SSO, without clearing any shared profile storage.
+    diagnostics?.observe(cdp);
+    diagnostics?.phase('context_create');
     const { browserContextId } = await cdp.call('Target.createBrowserContext', { disposeOnDetach: true });
     const cookieParams = cookies => cookies.map(({ size, session, ...cookie }) => cookie);
     try {
+      diagnostics?.phase('cookies_read');
       const saved = await cdp.call('Storage.getCookies');
+      diagnostics?.phase('cookies_seed');
       await cdp.call('Storage.setCookies', { browserContextId, cookies: cookieParams(saved.cookies) });
+      diagnostics?.phase('page_create');
       const page = await cdp.page('about:blank', browserContextId);
-      const captured = await captureRefreshResponse(page, cdp, { signal, app, timeout: silent ? 60_000 : 300_000 });
+      const captured = await captureRefreshResponse(page, cdp, { signal, app, diagnostics, timeout: silent ? 60_000 : 300_000 });
       // Keep refreshed SSO cookies, including upstream federation, but never remove
       // storage used by another connection. The temporary app cache is discarded.
+      diagnostics?.phase('cookies_read_updated');
       const updated = await cdp.call('Storage.getCookies', { browserContextId });
+      diagnostics?.phase('cookies_persist');
       await cdp.call('Storage.setCookies', { cookies: cookieParams(updated.cookies) });
       return captured;
-    } finally { await cdp.call('Target.disposeBrowserContext', { browserContextId }).catch(() => {}); }
+    } catch (error) { diagnostics?.failed(error); throw error; }
+    finally { diagnostics?.phase('context_dispose'); await cdp.call('Target.disposeBrowserContext', { browserContextId }).catch(() => {}); }
   });
   const profile = path.join(directory, 'auth-browser');
   await fs.mkdir(profile, { recursive: true, mode: 0o700 }); await fs.chmod(profile, 0o700);
   const cdp = createCDP(await discoverBrowser(browserPath), profile, { headless: silent });
+  diagnostics?.observe(cdp);
   const abort = () => { cdp.close().catch(() => {}); };
   signal?.addEventListener('abort', abort, { once: true });
   try {
     signal?.throwIfAborted();
+    diagnostics?.phase('page_create');
     const page = await cdp.page('about:blank');
     // Only this dedicated authentication profile is touched. Keep Microsoft login cookies,
     // but clear Microsoft app caches so an existing AT cannot conceal the token exchange.
+    diagnostics?.phase('cache_clear');
     for (const appOrigin of app === 'teams' ? TEAMS_ORIGINS : ORIGINS) await page.call('Storage.clearDataForOrigin', {
       origin: appOrigin, storageTypes: 'local_storage,indexeddb,cache_storage,service_workers',
     });
-    return await captureRefreshResponse(page, cdp, { signal, app, timeout: silent ? 60_000 : 300_000 });
-  } finally {
+    return await captureRefreshResponse(page, cdp, { signal, app, diagnostics, timeout: silent ? 60_000 : 300_000 });
+  } catch (error) { diagnostics?.failed(error); throw error; }
+  finally {
+    diagnostics?.phase('browser_close');
     signal?.removeEventListener('abort', abort);
     await cdp.close();
     // Acquisition must establish that the browser process has exited.
