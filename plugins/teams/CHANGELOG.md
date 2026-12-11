@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.0](https://github.com/tader/switchboard-plugin-microsoft/compare/teams-v0.17.0...teams-v0.18.0) (2026-12-11)
+
+
+### Features
+
+* **teams:** accept Markdown in messages and replies ([#62](https://github.com/tader/switchboard-plugin-microsoft/issues/62)) ([f606fb0](https://github.com/tader/switchboard-plugin-microsoft/commit/f606fb01faffcd8b05e26520363453d9912c6ef4))
+* **teams:** include a message locator fallback in expired reply-target errors ([#60](https://github.com/tader/switchboard-plugin-microsoft/issues/60)) ([cba149b](https://github.com/tader/switchboard-plugin-microsoft/commit/cba149b00e83a4b251275fce23d73c3da0b50d54))
+
 ## [0.17.0](https://github.com/tader/switchboard-plugin-microsoft/compare/teams-v0.16.0...teams-v0.17.0) (2026-12-11)
 
 
