@@ -94,11 +94,11 @@ export class TeamsTriage {
     const rootQueue = parents.slice(0, -20);
     for (const parent of selected) seen.add(parent.id);
     const repeated = rootNext && (rootNext === source.rootNext && Boolean(roots) || links.includes(rootNext));
-    if (traverse && (rootQueue.length || rootNext && !repeated) && seen.size < 100_000) {
+    if (traverse && (rootQueue.length || rootNext && !repeated) && seen.size < 100_000 && links.length < 1000) {
       nextSource = { ...source, rootQueue, rootNext, rootSeen: [...seen], rootLinks: links };
     }
     return { items, nextSource, complete: !rootQueue.length && !rootNext,
-      ...(repeated || seen.size >= 100_000 ? { issues: [{ conversationId: source.conversationId, reason: 'channel_root_traversal_stopped' }] } : {}) };
+      ...(repeated || seen.size >= 100_000 || links.length >= 1000 ? { issues: [{ conversationId: source.conversationId, reason: 'channel_root_traversal_stopped' }] } : {}) };
   }
   async parallel(values, fn, signal) {
     const results = new Array(values.length); let index = 0, failure;

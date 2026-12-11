@@ -78,6 +78,9 @@ test('mail, file, read-only and generic Graph boundaries block use of broader gr
   const conn = { methodId: 'authentication-source', config: { backend: 'outlook', access: 'read' } };
   const req = (method, p, origin = outlook + '/api/v2.0') => ({ method, url: new URL(origin + p) });
   assert.ok(allowRequest('outlook-mail', req('GET', '/me/messages'), conn, []));
+  assert.ok(allowRequest('outlook-mail', req('GET', '/me/messages/message-id'), conn, []));
+  assert.ok(!allowRequest('outlook-mail', req('GET', "/me/messages('message-id')"), conn, []));
+  assert.ok(!allowRequest('outlook-mail', req('GET', '/me/people'), conn, []));
   assert.ok(!allowRequest('outlook-mail', req('POST', '/me/messages'), conn, []));
   assert.ok(!allowRequest('outlook-mail', req('GET', '/me/tasks'), conn, []));
   conn.config.access = 'send';

@@ -148,7 +148,7 @@ export function createConsumerAuth(ctx: PluginContext, options: ConsumerOptions)
       return { credentials: bundle, config: settings, account: await identify(bundle) };
     },
     async authorize(req, conn, opts) {
-      if (!policy(req, conn)) throw fail('request_forbidden', 'Request exceeds this Microsoft connection’s access boundary.', 403);
+      if (!policy(req, conn)) throw fail('request_forbidden', 'Request exceeds this Microsoft connection’s configured access boundary. Retrying will not help. Ask the connection owner to choose an allowed route or widen the connection access and sharing permissions where supported.', 403);
       const credentials = await usable(conn, opts);
       req.headers.set('authorization', `Bearer ${backend(conn) === 'outlook' ? credentials.resources!.outlook!.accessToken : credentials.accessToken}`);
       return changed(credentials, conn.credentials) ? { credentials } : undefined;

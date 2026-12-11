@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
+import { applyGuidance } from './guidance.ts';
 import { supportedPath } from './selection.ts';
 import { exampleJson, makeResolver } from './schema.ts';
 
@@ -147,6 +148,19 @@ function slim(doc: any, patterns: RegExp[]) {
   return paths;
 }
 
+// Refresh local prose offline without needing the full upstream YAML snapshot.
+if (['--refresh-guidance', '--check-guidance'].includes(process.argv[2])) {
+  const out = path.dirname(new URL(import.meta.url).pathname);
+  for (const name of Object.keys(SUBSETS)) {
+    const file = path.join(out, `${name}.json`);
+    const current = fs.readFileSync(file, 'utf8');
+    const updated = JSON.stringify(applyGuidance(JSON.parse(current)));
+    if (process.argv[2] === '--check-guidance') {
+      if (current !== updated) throw new Error(`${name}.json needs --refresh-guidance`);
+    } else fs.writeFileSync(file, updated);
+  }
+  process.exit(0);
+}
 const doc = await load(process.argv[2] ?? SOURCE);
 addDriveAliases(doc);
 const out = path.dirname(new URL(import.meta.url).pathname);
@@ -154,7 +168,7 @@ for (const [name, subset] of Object.entries(SUBSETS)) {
   const paths = slim(doc, subset.paths);
   const file = path.join(out, `${name}.json`);
   const spec = { openapi: '3.0.3', info: { title: `Microsoft Graph: ${subset.title}`, version: 'v1.0', 'x-generated-from': SOURCE }, servers: [{ url: 'https://graph.microsoft.com/v1.0' }], paths };
-  fs.writeFileSync(file, JSON.stringify(spec));
+  fs.writeFileSync(file, JSON.stringify(applyGuidance(spec)));
   const ops = Object.values(paths).reduce((n: number, i: any) => n + Object.keys(i).length, 0);
   console.log(`${name}.json: ${ops} operations, ${Math.round(fs.statSync(file).size / 1024)} KB`);
 }

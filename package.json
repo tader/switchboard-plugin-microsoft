@@ -6,6 +6,7 @@
   "version": "1.0.0",
   "scripts": {
     "check": "tsc --noEmit -p .",
+    "check:openapi": "node plugins/microsoft/openapi/build.ts --check-guidance",
     "build:openapi": "node plugins/microsoft/openapi/build.ts",
     "test": "node --test test/*.test.js plugins/teams/test/*.test.js",
     "check:access": "node scripts/check-access.js",

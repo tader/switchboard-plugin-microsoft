@@ -516,3 +516,18 @@ test('production defaults enable only live-verified chat read state', async t =>
   assert.equal(group.canMarkRead, true); assert.equal(group.canMarkUnread, true);
   assert.equal((await triage.readState({ updates: [readUpdate(group, 'production-read-001')] })).items[0].status, 'updated');
 });
+
+test('channel root traversal stops distinct empty continuation links at the page bound', async () => {
+  const api = {
+    page: async () => ({ raw: [], items: [], next: 'page-1001' }),
+  };
+  const triage = new TeamsTriage(api);
+  const result = await triage.channelSnapshots({
+    threadId: '19:channel@thread.v2', conversationId: 'opaque-channel',
+    rootNext: 'page-1000', rootLinks: Array.from({ length: 999 }, (_, i) => `page-${i + 1}`),
+  }, undefined, true);
+  assert.deepEqual(result.items, []);
+  assert.equal(result.nextSource, undefined);
+  assert.equal(result.complete, false);
+  assert.equal(result.issues[0].reason, 'channel_root_traversal_stopped');
+});
