@@ -20,7 +20,13 @@ const chronological = messages => messages.sort((a, b) => millis(a) - millis(b) 
 const unique = messages => chronological([...new Map(messages.map(message => [message.id, message])).values()]);
 const stamp = message => createHash('sha256').update(JSON.stringify([message.id, message.text, message.richText, message.authorId, message.deleted, message.version])).digest('hex');
 const stopError = error => ['api_unauthorized', 'signin_required', 'token_import_required', 'api_rate_limited', 'api_transport_failed', 'send_uncertain', 'client_disconnected'].includes(error.code);
-const publicError = error => ({ code: error instanceof AdapterError ? error.code : 'adapter_error', message: error instanceof AdapterError ? error.message : 'Local Teams triage operation failed.' });
+const fallbackCodes = ['context_changed', 'invalid_reply_target', 'message_unavailable'];
+const publicError = (error, fallback) => ({
+  code: error instanceof AdapterError ? error.code : 'adapter_error',
+  message: error instanceof AdapterError ? error.message : 'Local Teams triage operation failed.',
+  ...(error instanceof AdapterError && fallbackCodes.includes(error.code) && (error.details?.fallback ?? fallback)
+    ? { details: { fallback: error.details?.fallback ?? fallback } } : {}),
+});
 const range = (value, fallback, max, name) => {
   value ??= fallback;
   if (!Number.isInteger(value) || value < 1 || value > max) throw new AdapterError('invalid_body', `${name} must be between 1 and ${max}.`, 400);
@@ -54,9 +60,17 @@ export class TeamsTriage {
     if (map.size >= CAPACITY) map.delete(map.keys().next().value);
     const key = randomUUID(); map.set(key, { ...value, account: this.account(), expires: Date.now() + TTL }); return key;
   }
+  fallback(key) {
+    const value = this.targets.get(key);
+    if (!value || value.account !== this.account()) return;
+    const { conversationId, parentMessageId } = value.snapshot, messageId = value.selected.id;
+    if (!conversationId || !messageId) return;
+    return { conversationId, messageId, ...(parentMessageId ? { parentMessageId } : {}) };
+  }
   target(key) {
+    const fallback = this.fallback(key);
     this.prune(); const value = this.targets.get(key);
-    if (!value) throw new AdapterError('invalid_reply_target', 'Reply target expired or belongs to another account. Fetch fresh context.', 400);
+    if (!value) throw Object.assign(new AdapterError('invalid_reply_target', 'Reply target expired or belongs to another account. Fetch fresh context.', 400), fallback ? { details: { fallback } } : {});
     return value;
   }
   mentionsMe(message) {
@@ -358,6 +372,10 @@ export class TeamsTriage {
     signal = signal ? AbortSignal.any([signal, AbortSignal.timeout(90_000)]) : AbortSignal.timeout(90_000);
     for (const update of updates) {
       if (stopped) { items.push({ ...update, status: 'not_attempted', reason: 'batch_stopped' }); continue; }
+      const fallback = update.target ? this.fallback(update.target) : {
+        conversationId: update.conversationId, messageId: update.messageId,
+        ...(update.parentMessageId ? { parentMessageId: update.parentMessageId } : {}),
+      };
       let dispatching = false;
       try {
         checkCancelled(); signal.throwIfAborted();
@@ -376,7 +394,7 @@ export class TeamsTriage {
         if (dispatching && !['mutation_uncertain', 'api_unauthorized'].includes(error.code)) error = new AdapterError('mutation_uncertain', 'The read-state request may have succeeded. Reuse this key and inspect Teams.', 409);
         const deferred = ['protocol_unverified', 'unknown_consumption_horizon', 'incomplete_unread_window', 'unhandled_channel_threads_or_incomplete_coverage', 'read_marker_fields_unavailable'].includes(error.code);
         items.push({ ...update, status: deferred ? 'deferred' : dispatching || error.code === 'mutation_uncertain' ? 'uncertain' : 'failed',
-          ...(deferred ? { reason: error.code } : { error: publicError(error) }) });
+          ...(deferred ? { reason: error.code } : { error: publicError(error, fallback) }) });
         stopped ||= stopError(error) || ['mutation_uncertain', 'api_transport_failed'].includes(error.code) || signal.aborted || !(error instanceof AdapterError);
       }
     }
@@ -422,6 +440,7 @@ export class TeamsTriage {
     signal = signal ? AbortSignal.any([signal, AbortSignal.timeout(90_000)]) : AbortSignal.timeout(90_000);
     for (const reply of replies) {
       if (stopped) { items.push({ target: reply.target, idempotencyKey: reply.idempotencyKey, send: { status: 'not_attempted', reason: 'batch_stopped' }, read: { status: 'not_attempted' } }); continue; }
+      const fallback = this.fallback(reply.target);
       let dispatching = false;
       try {
         checkCancelled(); signal.throwIfAborted();
@@ -437,7 +456,7 @@ export class TeamsTriage {
         items.push({ target: reply.target, idempotencyKey: reply.idempotencyKey, send, read: { status: 'pending' } });
       } catch (error) {
         if (dispatching && error.code !== 'send_uncertain') error = new AdapterError('send_uncertain', 'Reply may have been accepted. Reuse this key and inspect Teams before further action.', 409);
-        items.push({ target: reply.target, idempotencyKey: reply.idempotencyKey, send: { status: error.code === 'send_uncertain' ? 'uncertain' : 'failed', error: publicError(error) }, read: { status: 'not_attempted' } });
+        items.push({ target: reply.target, idempotencyKey: reply.idempotencyKey, send: { status: error.code === 'send_uncertain' ? 'uncertain' : 'failed', error: publicError(error, fallback) }, read: { status: 'not_attempted' } });
         stopped ||= stopError(error) || signal.aborted || !(error instanceof AdapterError);
       }
     }

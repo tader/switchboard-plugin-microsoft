@@ -22,7 +22,7 @@ const bundle = profile => ({ profile, authVersion: 1, identity: { tenant: '11111
   tokens: { skype: { value: 'skype-' + profile, expiresAt: expiry() }, chatsvcagg: { value: 'csa-' + profile, expiresAt: expiry() } } });
 async function fixture(t, { forbidBrowser = false, dataDir, peerMessages = false, parity = false, readProtocols = { chat: { read: false, unread: false }, channel: { read: false, unread: false } } } = {}) {
   const directory = dataDir ?? await fs.mkdtemp(path.join(os.tmpdir(), 'teams-api-test-'));
-  const requests = [], sessions = new Map(), authCalls = []; let handler, failSend = false, pageLink = null, authFailure = false, rejectDirectory = false, rejectAuthz = false, refreshFailure = null, failSecondRefresh = false, refreshCount = 0;
+  const requests = [], sessions = new Map(), authCalls = [], triages = []; let handler, failSend = false, pageLink = null, authFailure = false, rejectDirectory = false, rejectAuthz = false, refreshFailure = null, failSecondRefresh = false, refreshCount = 0;
   const response = value => new Response(JSON.stringify(value), { status: 200 });
   const fetcher = async (raw, options) => {
     const url = new URL(raw); requests.push({ url, ...options });
@@ -73,7 +73,9 @@ async function fixture(t, { forbidBrowser = false, dataDir, peerMessages = false
         return { async acquire(options) { authCalls.push(options); if (authFailure) throw new AdapterError('signin_required', 'Sign in again.', 503); return bundle(profile); }, async close() {},
       }; } }); sessions.set(profile, session); return session;
     }, createAPI: session => new TeamsAPI(session, { fetcher }),
-    createTriage: (api, ledger) => new TeamsTriage(api, ledger, { readProtocols }),
+    createTriage: (api, ledger) => {
+      const triage = new TeamsTriage(api, ledger, { readProtocols }); triages.push(triage); return triage;
+    },
     createServer(callback) {
       handler = callback; const server = new EventEmitter();
       server.listen = (_, host, done) => { assert.equal(host, '127.0.0.1'); done(); };
@@ -104,7 +106,7 @@ async function fixture(t, { forbidBrowser = false, dataDir, peerMessages = false
     return result;
   }
   const call = async (connection, pathname, method = 'GET', input) => invoke(await authorize(connection, pathname, method), input);
-  return { instance, directory, sessions, authCalls, requests, connect, call, invoke, authorize, auth, setFailSend: value => failSend = value, setLink: value => pageLink = value, setAuthFailure: value => authFailure = value, setRejectDirectory: value => rejectDirectory = value, setRejectAuthz: value => rejectAuthz = value, setRefreshFailure: value => refreshFailure = value, setFailSecondRefresh: value => failSecondRefresh = value, tokenAuth: instance.services[0].authMethods.find(method => method.id === 'tokens') };
+  return { instance, directory, sessions, authCalls, requests, triages, connect, call, invoke, authorize, auth, setFailSend: value => failSend = value, setLink: value => pageLink = value, setAuthFailure: value => authFailure = value, setRejectDirectory: value => rejectDirectory = value, setRejectAuthz: value => rejectAuthz = value, setRefreshFailure: value => refreshFailure = value, setFailSecondRefresh: value => failSecondRefresh = value, tokenAuth: instance.services[0].authMethods.find(method => method.id === 'tokens') };
 }
 
 test('v2 import proves refresh credentials, renews expired tokens after restart and supports forced renewal without a browser', async t => {
@@ -568,4 +570,24 @@ test('direct channel reply route binds exact roots and replays acceptance withou
   assert.equal(f.requests.filter(r => r.method === 'POST' && r.url.pathname.endsWith('/messages')).length, 1);
   assert.equal((await f.call(connection, `/channels/${channelId}/threads/101/messages`, 'POST', input)).status, 409);
   assert.equal((await f.call(connection, route, 'POST', { ...input, replyToMessageId: '100' })).status, 400);
+});
+
+test('triage HTTP reply and read-state failures serialize fallback details without message content', async t => {
+  const f = await fixture(t, { peerMessages: true }), connection = await f.connect();
+  for (const operation of ['replies', 'read-state']) {
+    const group = (await f.call(connection, '/triage/inbox')).body.items[0];
+    const target = group.replyTarget;
+    f.triages[0].targets.get(target).expires = 1;
+    const input = operation === 'replies'
+      ? { replies: [{ target, text: 'Synthetic reply', idempotencyKey: 'http-fallback-reply' }] }
+      : { updates: [{ target, state: 'read', idempotencyKey: 'http-fallback-read' }] };
+    const requestCount = f.requests.length;
+    const result = await f.call(connection, `/triage/${operation}`, 'POST', input);
+    assert.equal(f.requests.length, requestCount, 'expired targets require no upstream requests');
+    assert.equal(result.status, 200);
+    const item = result.body.items[0], error = item.send?.error ?? item.error;
+    assert.equal(error.code, 'invalid_reply_target');
+    assert.deepEqual(error.details, { fallback: { conversationId: group.conversationId, messageId: group.unread[0].id } });
+    assert.ok(!JSON.stringify(error).includes('Original'));
+  }
 });
