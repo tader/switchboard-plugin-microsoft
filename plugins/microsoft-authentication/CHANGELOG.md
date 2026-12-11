@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/tader/switchboard-plugin-microsoft/compare/microsoft-authentication-v1.3.1...microsoft-authentication-v1.4.0) (2026-12-11)
+
+
+### Features
+
+* agent usage guidance for Teams, mail and Office files ([#58](https://github.com/tader/switchboard-plugin-microsoft/issues/58)) ([3bc6714](https://github.com/tader/switchboard-plugin-microsoft/commit/3bc671416417db003e9f6af61a17ddf6943a003c))
+
 ## [1.3.1](https://github.com/tader/switchboard-plugin-microsoft/compare/microsoft-authentication-v1.3.0...microsoft-authentication-v1.3.1) (2026-11-25)
 
 
