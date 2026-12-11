@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/tader/switchboard-plugin-microsoft/compare/teams-v0.16.0...teams-v0.17.0) (2026-12-11)
+
+
+### Features
+
+* agent usage guidance for Teams, mail and Office files ([#58](https://github.com/tader/switchboard-plugin-microsoft/issues/58)) ([3bc6714](https://github.com/tader/switchboard-plugin-microsoft/commit/3bc671416417db003e9f6af61a17ddf6943a003c))
+
 ## [0.16.0](https://github.com/tader/switchboard-plugin-microsoft/compare/teams-v0.15.0...teams-v0.16.0) (2026-11-27)
 
 

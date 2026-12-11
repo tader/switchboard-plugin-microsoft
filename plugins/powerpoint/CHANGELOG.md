@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/tader/switchboard-plugin-microsoft/compare/powerpoint-v1.1.0...powerpoint-v1.2.0) (2026-12-11)
+
+
+### Features
+
+* agent usage guidance for Teams, mail and Office files ([#58](https://github.com/tader/switchboard-plugin-microsoft/issues/58)) ([3bc6714](https://github.com/tader/switchboard-plugin-microsoft/commit/3bc671416417db003e9f6af61a17ddf6943a003c))
+
 ## [1.1.0](https://github.com/tader/switchboard-plugin-microsoft/compare/powerpoint-v1.0.0...powerpoint-v1.1.0) (2026-10-16)
 
 
