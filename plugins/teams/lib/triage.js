@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { AdapterError } from './errors.js';
 import { arrivalMillis, encodeConversation, consumptionBoundary as horizon, addQuote } from './teams-api.js';
-import { richContent } from './content.js';
-import { messageId, messageText } from './input.js';
+import { messageContent } from './content.js';
+import { messageId } from './input.js';
 
 // Source-verified quote/read contracts: ../../development/teams/triage-protocol.md. Never enable
 // candidate writes merely because a mocked server accepts their payload.
@@ -404,12 +404,12 @@ export class TeamsTriage {
     if (!input || Object.keys(input).some(key => key !== 'replies') || !Array.isArray(input.replies) || input.replies.length < 1 || input.replies.length > 10) throw new AdapterError('invalid_body', 'Provide 1–10 explicit replies.', 400);
     const keys = new Set();
     return input.replies.map(reply => {
-      if (!reply || Array.isArray(reply) || Object.keys(reply).some(key => !['target', 'text', 'content', 'idempotencyKey'].includes(key)) || typeof reply.target !== 'string' || !/^[a-f0-9-]{36}$/.test(reply.target) || typeof reply.idempotencyKey !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(reply.idempotencyKey) || (reply.text === undefined) === (reply.content === undefined)) throw new AdapterError('invalid_body', 'Each reply requires target, exactly one of text/content, and an 8–128 character idempotencyKey.', 400);
+      if (!reply || Array.isArray(reply) || Object.keys(reply).some(key => !['target', 'text', 'format', 'content', 'idempotencyKey'].includes(key)) || typeof reply.target !== 'string' || !/^[a-f0-9-]{36}$/.test(reply.target) || typeof reply.idempotencyKey !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(reply.idempotencyKey) || (reply.text === undefined) === (reply.content === undefined)) throw new AdapterError('invalid_body', 'Each reply requires target, exactly one of text/content, and an 8–128 character idempotencyKey.', 400);
       // Validate all content before the first batch write; canonicalize fingerprints.
-      if (reply.content !== undefined) richContent(reply.content); else messageText(reply.text);
+      messageContent(reply);
       if (keys.has(reply.idempotencyKey)) throw new AdapterError('invalid_body', 'Use a different idempotencyKey for each reply in a batch.', 400);
       keys.add(reply.idempotencyKey);
-      return { target: reply.target, ...(reply.content === undefined ? { text: reply.text } : { content: reply.content }), idempotencyKey: reply.idempotencyKey };
+      return { target: reply.target, ...(reply.content === undefined ? { text: reply.text, ...(reply.format !== undefined ? { format: reply.format } : {}) } : { content: reply.content }), idempotencyKey: reply.idempotencyKey };
     });
   }
   async prepareReply(reply, signal) {

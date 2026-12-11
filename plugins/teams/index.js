@@ -10,7 +10,7 @@ import { TeamsTriage, triageCapabilities } from './lib/triage.js';
 import { SendLedger } from './lib/ledger.js';
 import { AdapterError } from './lib/errors.js';
 import { messageText, messageId, recipientEmail, reactionInput, peopleQuery, messageQuery } from './lib/input.js';
-import { richContent } from './lib/content.js';
+import { messageContent } from './lib/content.js';
 import { openapi } from './lib/api-openapi.js';
 import { validateTokenBundle } from './lib/token-bundle.js';
 import { maxResponseMiB } from './lib/api-http.js';
@@ -51,9 +51,9 @@ async function body(request, allowed) {
   return value;
 }
 function contentInput(input) {
-  if ((input.text === undefined) === (input.content === undefined)) throw new AdapterError('invalid_body', 'Provide exactly one of text or content.', 400);
   if (input.replyToMessageId !== undefined) input.replyToMessageId = messageId(input.replyToMessageId);
-  return { ...input, ...(input.content === undefined ? { text: messageText(input.text) } : { content: richContent(input.content) }) };
+  const validated = messageContent(input);
+  return input.format === 'markdown' ? input : { ...input, ...validated };
 }
 
 export async function createAdapter(ctx, {
@@ -178,7 +178,7 @@ export async function createAdapter(ctx, {
       } else if (request.method === 'GET' && url.pathname === '/people') {
         const query = peopleQuery(url.searchParams.get('query')); operation = () => api.people(query);
       } else if (request.method === 'POST' && messages) {
-        const id = decodeURIComponent(messages[1]), input = contentInput(await body(request, ['text', 'content', 'replyToMessageId', 'idempotencyKey']));
+        const id = decodeURIComponent(messages[1]), input = contentInput(await body(request, ['text', 'format', 'content', 'replyToMessageId', 'idempotencyKey']));
         operation = () => ledger.run(input.idempotencyKey, ['api-send', id, input], () => api.prepareSend(id, input), prepared => { checkCancelled(); return api.send(prepared); }, 'send_uncertain', (result, context) => api.confirm(result, context, controller.signal));
       } else if (request.method === 'POST' && url.pathname === '/conversations') {
         const input = await body(request, ['email', 'text', 'idempotencyKey']); input.email = recipientEmail(input.email);

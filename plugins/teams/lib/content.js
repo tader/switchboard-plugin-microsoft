@@ -1,5 +1,6 @@
 import { AdapterError } from './errors.js';
-import { recipientEmail } from './input.js';
+import { markdownContent } from './markdown.js';
+import { messageText, recipientEmail } from './input.js';
 
 // Structured content only: never accept caller-supplied HTML or mention markup.
 export function richContent(value) {
@@ -38,4 +39,13 @@ export function richContent(value) {
 export function contentText(content) {
   const runs = list => list.map(run => run.mention ? run.mention.name : run.text).join('');
   return content.map(block => block.runs ? runs(block.runs) : block.items.map(runs).join('\n')).join('\n');
+}
+
+// Validate the rendered form while callers retain the original input for receipts.
+export function messageContent(input) {
+  if ((input.text === undefined) === (input.content === undefined)) throw new AdapterError('invalid_body', 'Provide exactly one of text or content.', 400);
+  if (input.format !== undefined && (!['plain', 'markdown'].includes(input.format) || input.content !== undefined)) throw new AdapterError('invalid_body', 'format must be plain or markdown and is only valid with text.', 400);
+  if (input.content !== undefined) return { content: richContent(input.content) };
+  const text = messageText(input.text);
+  return input.format === 'markdown' ? { content: richContent(markdownContent(text)) } : { text };
 }
