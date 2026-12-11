@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { TeamsAPI } from '../lib/teams-api.js';
 import { TeamsTriage, triageProtocols, readStateProtocols } from '../lib/triage.js';
+import { AdapterError } from '../lib/errors.js';
 import { SendLedger } from '../lib/ledger.js';
 import { requestJSON } from '../lib/api-http.js';
 import { openapi } from '../lib/api-openapi.js';
@@ -531,3 +532,70 @@ test('channel root traversal stops distinct empty continuation links at the page
   assert.equal(result.complete, false);
   assert.equal(result.issues[0].reason, 'channel_root_traversal_stopped');
 });
+
+for (const operation of ['reply', 'read-state']) {
+  const invoke = async (f, target) => {
+    if (operation === 'reply') return (await f.triage.replies({ replies: [{ target, text: 'Synthetic reply', idempotencyKey: 'fallback-reply-001' }] })).items[0].send.error;
+    return (await f.triage.readState({ updates: [{ target, state: 'read', idempotencyKey: 'fallback-read-001' }] })).items[0].error;
+  };
+  for (const kind of ['chat', 'channel']) {
+    test(`${operation} context_changed includes only the selected ${kind} locator`, async t => {
+      const f = await fixture(t, { protocols: enabled, readProtocols: unreadEnabled });
+      const group = (await f.triage.inbox()).items.find(item => item.kind === kind);
+      // Select a specific message, rather than assuming the group's default target.
+      const target = group.unread.at(-1).replyTarget, selected = f.triage.target(target).selected;
+      for (const messages of Object.values(f.data.messages)) for (const message of messages) {
+        if (message.id === selected.id) message.version = 'changed';
+      }
+      const error = JSON.parse(JSON.stringify(await invoke(f, target)));
+      assert.equal(error.code, 'context_changed');
+      assert.deepEqual(error.details, { fallback: { conversationId: group.conversationId, messageId: selected.id,
+        ...(kind === 'channel' ? { parentMessageId: group.parentMessageId } : {}) } });
+      assert.equal(f.state.sends, 0); assert.equal(f.state.marks, 0);
+      assert.deepEqual(await f.ledger.read(), {});
+    });
+  }
+  for (const state of ['expired', 'never-issued', 'evicted', 'pruned', 'other-account']) {
+    test(`${operation} invalid_reply_target ${state} exposes a locator only while known to this account`, async t => {
+      const f = await fixture(t, { protocols: enabled });
+      const group = (await f.triage.inbox()).items.find(item => item.kind === 'channel');
+      let target = group.unread.at(-1).replyTarget;
+      const selectedId = f.triage.target(target).selected.id;
+      if (state === 'expired' || state === 'pruned') f.triage.targets.get(target).expires = 1;
+      if (state === 'pruned') f.triage.prune();
+      if (state === 'never-issued') target = '00000000-0000-0000-0000-000000000000';
+      if (state === 'evicted') {
+        const value = f.triage.targets.get(target);
+        for (let i = 0; i < 1000; i++) f.triage.put(f.triage.targets, value);
+        assert.equal(f.triage.targets.has(target), false);
+      }
+      if (state === 'other-account') f.api.session.credentials.identity.oid = 'other';
+      const error = JSON.parse(JSON.stringify(await invoke(f, target)));
+      assert.equal(error.code, 'invalid_reply_target');
+      if (state === 'expired') assert.deepEqual(error.details, { fallback: {
+        conversationId: group.conversationId, messageId: selectedId, parentMessageId: group.parentMessageId,
+      } });
+      else assert.equal(Object.hasOwn(error, 'details'), false);
+      assert.equal(f.state.sends, 0); assert.equal(f.state.marks, 0);
+      assert.deepEqual(await f.ledger.read(), {});
+    });
+  }
+  test(`${operation} context_changed without a known locator omits fallback`, async t => {
+    const f = await fixture(t);
+    // Exercise error serialization when a lower layer fails without target metadata.
+    f.ledger.run = async () => { throw new AdapterError('context_changed', 'Synthetic context changed.', 409); };
+    const error = await invoke(f, '00000000-0000-0000-0000-000000000000');
+    assert.deepEqual(error, { code: 'context_changed', message: 'Synthetic context changed.' });
+    assert.equal(f.state.sends, 0); assert.equal(f.state.marks, 0);
+  });
+  test(`${operation} message_unavailable preserves the known locator`, async t => {
+    const f = await fixture(t, { protocols: enabled });
+    const group = (await f.triage.inbox()).items[0], target = group.replyTarget;
+    const selected = f.triage.target(target).selected;
+    f.triage.freshSource = async () => { throw new AdapterError('message_unavailable', 'Synthetic message unavailable.', 404); };
+    const error = await invoke(f, target);
+    assert.equal(error.code, 'message_unavailable');
+    assert.deepEqual(error.details, { fallback: { conversationId: group.conversationId, messageId: selected.id } });
+    assert.equal(f.state.sends, 0); assert.equal(f.state.marks, 0);
+  });
+}
