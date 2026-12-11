@@ -16,9 +16,15 @@ Follow triage `nextCursor` with unchanged `limit` and `contextLimit`, including 
 
 Reply targets expire after 30 minutes, reload or eviction. Reply and read-state errors `context_changed`, `invalid_reply_target` and `message_unavailable` carry `error.details.fallback` with `{ conversationId, messageId }` (plus `parentMessageId` for channel threads) when still known; unknown or fully evicted targets omit it. Read current context with the chat messages operation before replying through `sendTeamsMessage`, using `conversationId` as `chatId` and `messageId` as `replyToMessageId` for chats; no fallback write happens automatically. Never use a new key to bypass an uncertain send.
 
-`sendTeamsMessage` requires an `idempotencyKey` of 8–128 characters using letters, digits, `.`, `_`, `:` or `-`. Reuse the same key and input for retries. The body accepts only `text`, `content`, `replyToMessageId` and `idempotencyKey`; exactly one of `text` or `content` is required. There is no `format` field. Text is plain text: Markdown is literal, and eligible bare HTTP(S) URLs are linked automatically.
+`sendTeamsMessage` requires an `idempotencyKey` of 8–128 characters using letters, digits, `.`, `_`, `:` or `-`. Reuse the same key and input for retries. The body accepts only `text`, `format`, `content`, `replyToMessageId` and `idempotencyKey`; exactly one of `text` or `content` is required. Text defaults to `format: "plain"`: Markdown is literal, and eligible bare HTTP(S) URLs are linked automatically. Use `format: "markdown"` next to `text` on `sendTeamsMessage` or inside each `replyTeamsBatch` reply item to render Markdown. `format` is invalid with `content`, including `format: "plain"`. Keep the original text and format unchanged on retries.
 
-For formatting, use structured `content`, for example:
+Markdown supports blank-line separated paragraphs, single newline line breaks, `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, inline backtick code, `[label](https://example.com)` links, bare HTTP(S) URLs, flat `- ` or `* ` bullet lists, numbered lists and `> ` quotes. Only HTTP(S) links become explicit links; other schemes remain literal. Headings become bold paragraphs; fenced code becomes code-marked text with line breaks. Tables, images, nested lists and other unsupported syntax remain literal text. HTML is escaped. Conversion uses the same content limits and validation as structured content.
+
+```json
+{"text":"**Hello**\n\n- First\n- Second","format":"markdown","idempotencyKey":"message-markdown-001"}
+```
+
+For explicit formatting or mentions, use structured `content`, for example:
 
 ```json
 {"content":[{"type":"paragraph","runs":[{"text":"Hello","marks":["bold"]}]}],"idempotencyKey":"message-001"}

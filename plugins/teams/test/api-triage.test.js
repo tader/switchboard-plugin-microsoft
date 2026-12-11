@@ -8,6 +8,7 @@ import { TeamsTriage, triageProtocols, readStateProtocols } from '../lib/triage.
 import { AdapterError } from '../lib/errors.js';
 import { SendLedger } from '../lib/ledger.js';
 import { requestJSON } from '../lib/api-http.js';
+import Ajv from 'ajv';
 import { openapi } from '../lib/api-openapi.js';
 
 const fixtureData = JSON.parse(await fs.readFile(new URL('./fixtures/triage.json', import.meta.url), 'utf8'));
@@ -599,3 +600,29 @@ for (const operation of ['reply', 'read-state']) {
     assert.equal(f.state.sends, 0); assert.equal(f.state.marks, 0);
   });
 }
+
+test('triage Markdown replies validate the entire batch and retain original format for retries', async t => {
+  const f = await fixture(t), group = (await f.triage.inbox()).items[0];
+  const item = { ...reply(group, 'markdown-triage-001', '**Thanks**'), format: 'markdown' };
+  await assert.rejects(f.triage.replies({ replies: [item, { ...reply(group, 'markdown-invalid-001'), format: 'html' }] }), { code: 'invalid_body' });
+  await assert.rejects(f.triage.replies({ replies: [{ target: item.target, idempotencyKey: item.idempotencyKey, content: [{ type: 'paragraph', runs: [{ text: 'x' }] }], format: 'plain' }] }), { code: 'invalid_body' });
+  assert.equal(f.state.sends, 0);
+  assert.equal((await f.triage.replies({ replies: [item] })).items[0].send.status, 'accepted_by_api');
+  assert.ok(JSON.parse(f.requests.find(request => request.method === 'POST').body).content.includes('<strong>Thanks</strong>'));
+  await f.triage.replies({ replies: [item] });
+  const conflict = await f.triage.replies({ replies: [{ ...item, format: 'plain' }] });
+  assert.equal(conflict.items[0].send.status, 'failed');
+  assert.equal(f.state.sends, 1);
+});
+
+test('Markdown OpenAPI schemas require text and reject format with structured content', () => {
+  const ajv = new Ajv({ strict: false, validateFormats: false });
+  const send = openapi.paths['/chats/{chatId}/messages'].post.requestBody.content['application/json'].schema;
+  const replySchema = openapi.paths['/triage/replies'].post.requestBody.content['application/json'].schema.properties.replies.items;
+  for (const schema of [send, replySchema]) {
+    const validate = ajv.compile(schema), base = { idempotencyKey: 'schema-markdown-001', ...(schema === replySchema ? { target: '11111111-1111-1111-1111-111111111111' } : {}) };
+    const content = [{ type: 'paragraph', runs: [{ text: 'Hello' }] }];
+    for (const input of [{ text: 'Hello' }, { text: '**Hello**', format: 'markdown' }, { text: 'Hello', format: 'plain' }, { content }]) assert.equal(validate({ ...base, ...input }), true, JSON.stringify(validate.errors));
+    for (const input of [{ content, format: 'plain' }, { content, format: 'markdown' }, { text: 'Hello', content, format: 'markdown' }, { format: 'markdown' }, { text: 'Hello', format: 'html' }]) assert.equal(validate({ ...base, ...input }), false);
+  }
+});

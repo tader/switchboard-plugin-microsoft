@@ -2,7 +2,7 @@ import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { AdapterError } from './errors.js';
 import { requestJSON } from './api-http.js';
 import { messageId, recipientEmail, messageText, reactionInput, peopleQuery, messageQuery } from './input.js';
-import { richContent } from './content.js';
+import { richContent, messageContent } from './content.js';
 import { linkedText } from './linkify.js';
 
 export const unsupported = () => { throw new AdapterError('api_operation_unsupported', 'This operation has not been migrated to the Teams API. See getTeamsCapabilities.', 501); };
@@ -75,6 +75,7 @@ const presets = ['like', 'heart', 'laugh', 'surprised', 'sad', 'angry'];
 const writableReaction = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value);
 function order(items) { return items.sort((a, b) => String(a.time ?? a.id).localeCompare(String(b.time ?? b.id))); }
 export function messagePayload(input, name, people = new Map()) {
+  input = messageContent(input);
   const mentions = [];
   let content, messagetype;
   if (input.content !== undefined) {

@@ -591,3 +591,31 @@ test('triage HTTP reply and read-state failures serialize fallback details witho
     assert.ok(!JSON.stringify(error).includes('Original'));
   }
 });
+
+test('chat send accepts Markdown, validates before dispatch and fingerprints original format', async t => {
+  const f = await fixture(t), connection = await f.connect();
+  const id = (await f.call(connection, '/chats')).body.items[0].id, route = `/chats/${id}/messages`;
+  const input = { text: '**Hello**\nnext', format: 'markdown', idempotencyKey: 'markdown-send-001' };
+  assert.equal((await f.call(connection, route, 'POST', input)).status, 200);
+  const sends = () => f.requests.filter(request => request.method === 'POST' && request.url.pathname.endsWith('/messages'));
+  assert.equal(JSON.parse(sends()[0].body).content, '<p><strong>Hello</strong><br>next</p>');
+  assert.equal((await f.call(connection, route, 'POST', input)).status, 200);
+  assert.equal((await f.call(connection, route, 'POST', { ...input, format: 'plain' })).status, 409);
+  assert.equal((await f.call(connection, route, 'POST', { text: input.text, idempotencyKey: input.idempotencyKey })).status, 409);
+  for (const invalid of [{ content: [{ type: 'paragraph', runs: [{ text: 'x' }] }], format: 'markdown' }, { text: 'x', format: 'html' }, { text: Array(101).fill('x').join('\n\n'), format: 'markdown' }]) {
+    assert.equal((await f.call(connection, route, 'POST', { ...invalid, idempotencyKey: 'markdown-invalid-001' })).status, 400);
+  }
+  assert.equal(sends().length, 1);
+});
+
+test('triage HTTP reply items accept Markdown and reject format with content', async t => {
+  const f = await fixture(t, { peerMessages: true }), connection = await f.connect();
+  const target = (await f.call(connection, '/triage/inbox')).body.items[0].replyTarget;
+  const item = { target, text: '*Reply*', format: 'markdown', idempotencyKey: 'http-markdown-triage-001' };
+  const bad = { target, content: [{ type: 'paragraph', runs: [{ text: 'x' }] }], format: 'plain', idempotencyKey: 'http-markdown-invalid-001' };
+  assert.equal((await f.call(connection, '/triage/replies', 'POST', { replies: [item, bad] })).status, 400);
+  assert.equal((await f.call(connection, '/triage/replies', 'POST', { replies: [item] })).body.items[0].send.status, 'accepted_by_api');
+  const sends = f.requests.filter(request => request.method === 'POST' && request.url.pathname.endsWith('/messages'));
+  assert.equal(sends.length, 1);
+  assert.ok(JSON.parse(sends[0].body).content.includes('<p><em>Reply</em></p>'));
+});
