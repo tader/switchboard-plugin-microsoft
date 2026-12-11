@@ -64,7 +64,7 @@ export class LegacyBrowserAuthenticator {
       return { authVersion: 1, identity, tokens };
     } catch (error) {
       if (error instanceof AdapterError) throw error;
-      if (!interactive) throw new AdapterError('signin_required', 'Microsoft requires interactive sign-in. Run openTeamsLogin or reconnect this account.', 503);
+      if (!interactive) throw new AdapterError('signin_required', 'A person must sign in on the device holding this browser session. Open Teams login or reconnect the authentication source on that device; retrying this request alone will not help.', 503);
       const code = /^(oauth_[a-z_:0-9]+|identity_[a-z_]+|browser_[a-z_]+)$/i.test(error.code ?? error.message) ? error.code ?? error.message : 'authentication_failed';
       throw new AdapterError('signin_failed', `Microsoft sign-in failed (${code}). Reconnect to try again.`, 503);
     } finally { await cdp.close(); if (this.cdp === cdp) this.cdp = null; }
@@ -89,7 +89,7 @@ export class BrowserAuthenticator {
       return await this.refresh(captured, { fetcher: this.fetcher, signal: this.controller.signal });
     } catch (error) {
       if (error.code === 'account_mismatch' || /^refresh_(transport_failed|rate_limited|response_invalid|exchange_rejected)$/.test(error.code ?? '')) throw error;
-      throw new AdapterError(interactive ? 'signin_failed' : 'signin_required', interactive ? 'Teams sign-in failed. Reconnect to try again.' : 'Microsoft requires interactive sign-in. Run openTeamsLogin or reconnect this account.', 503);
+      throw new AdapterError(interactive ? 'signin_failed' : 'signin_required', interactive ? 'Teams sign-in failed. Reconnect to try again.' : 'A person must sign in on the device holding this browser session. Open Teams login or reconnect the authentication source on that device; retrying this request alone will not help.', 503);
     } finally { this.cdp = null; }
   }
   async close() { this.controller.abort(); await this.cdp?.close(); }

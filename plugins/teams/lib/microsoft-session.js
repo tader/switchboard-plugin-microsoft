@@ -78,7 +78,7 @@ export class MicrosoftTeamsSession extends TeamsSession {
   }
   async login(hint) {
     if (this.credentials?.authMode !== 'microsoft') return super.login(hint);
-    throw new AdapterError('signin_required', 'Sign in to the Microsoft Authentication connection on its device, then retry.', 503);
+    throw new AdapterError('signin_required', 'A person must sign in to the Microsoft Authentication connection on the device holding its browser session. Reconnect that source there; retrying this request alone will not help.', 503);
   }
   status() {
     const status = super.status();

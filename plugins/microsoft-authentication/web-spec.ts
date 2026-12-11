@@ -50,5 +50,14 @@ export function outlookSpec(service: string) {
     add('/me/tasks/{task-id}/complete', 'post', 'Complete task');
     add('/me/tasks/{task-id}', 'delete', 'Delete task');
   }
+  if (service === 'outlook-mail') {
+    for (const root of ['/me/messages', '/me/mailfolders/{folder-id}/messages']) {
+      paths[root].get.description += ' List queries support $filter, $select, $orderby and $top with Outlook PascalCase fields; these are passed through to the provider, not translated from Graph.';
+    }
+    paths['/me/messages/{message-id}'].get.description += ' Use this slash-form route; parenthesized /me/messages(\'id\') is outside the connection boundary. Meeting accept/decline actions belong to calendar events, not mail messages. /me/people is outside this mail boundary.';
+    paths['/me/messages/{message-id}/replyall'].post.description += ' Sends a reply-all directly using Comment text and provider reply recipients; it does not create an editable draft. Acceptance is not proof of delivery.';
+    paths['/me/messages/{message-id}'].patch.description += ' Update a draft Body with {"Body":{"ContentType":"Text","Content":"Reply text"}}, then POST the draft /send action.';
+    paths['/me/messages/{message-id}/send'].post.description += ' Sends the existing draft ID after any Body updates; this is a write, not a draft preview.';
+  }
   return { openapi: '3.0.3', info: { title: 'Outlook web API', version: '2.0', description: 'Private compatibility backend for existing Outlook web sessions. Microsoft has retired the public Outlook REST API; these operations are verified separately against the web-session audience and may change.' }, servers: [{ url: 'https://outlook.office.com/api/v2.0' }], paths };
 }

@@ -311,6 +311,11 @@ export function contentSpec(kind, base) {
       ],
     };
     paths[`/${plural}/{drive}/{item}/edits`] = { post: edit };
+    if (kind === 'powerpoint') {
+      const location = 'Use the actual drive and item IDs, including for shared files; an item ID alone does not select its drive. Shared files require all-files access. ';
+      paths[`/${plural}/{drive}/{item}`].get.description = location + 'Text shapes with text bodies and notes with body placeholders report editable=true. Tables report editable=false at shape level but expose cell IDs for setCellText. Non-table graphic frames (including SmartArt) report type=unsupported; other artwork may be omitted. This is a structured text view, not a rendered slide.';
+      edit.description = location + 'Read first for the current version and element IDs. Use setShapeText for text shapes, setNotes for notes and setCellText for table cell IDs. Unsupported graphics cannot be edited.';
+    }
   }
   return {
     openapi: '3.0.3',

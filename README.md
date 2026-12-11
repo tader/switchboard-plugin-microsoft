@@ -39,7 +39,7 @@ Install this repository before upgrading a Switchboard instance that bundles `mi
 
 ## OpenAPI descriptions
 
-The slim Graph descriptions ship with the plugin. Rebuild the generated descriptions with `npm run build:openapi -- /path/to/openapi.yaml`; the focused SharePoint description is maintained separately in `plugins/microsoft/openapi/sharepoint.json`. The build helper is self-contained and uses YAML only during development.
+The slim Graph descriptions ship with the plugin. Rebuild the generated descriptions with `npm run build:openapi -- /path/to/openapi.yaml`; the focused SharePoint description is maintained separately in `plugins/microsoft/openapi/sharepoint.json`. The build helper is self-contained and uses YAML only during development. Local usage guidance lives in `plugins/microsoft/openapi/guidance.ts`; refresh it offline with `npm run build:openapi -- --refresh-guidance` or verify generated parity with `npm run check:openapi`.
 
 ## Development
 
