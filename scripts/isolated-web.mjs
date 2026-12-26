@@ -31,7 +31,7 @@ const graph='https://graph.microsoft.com', issuer='https://login.microsoftonline
 const config={clientId:'synthetic-client',clientSecret:'synthetic-secret',tenant:'organizations'};
 const bundle={format:'microsoft/web-session/v1',identity,origin:'https://teams.microsoft.com',clientId:'5e3ce6c0-2b1f-4285-8d4b-75ee78787346',
   refreshToken:'synthetic-refresh',accessToken:'synthetic-access',expiresAt:Date.now()+3600000,generation:randomUUID(),
-  scope:'User.Read Files.ReadWrite.All Sites.Read.All Mail.Read Calendars.Read Tasks.Read'};
+  scope:'User.Read User.ReadBasic.All Files.ReadWrite.All Sites.Read.All Mail.Read Calendars.Read Tasks.Read'};
 globalThis.fetch=async (url,options)=>{
   if(String(url).startsWith(graph+'/v1.0/me?')) return Response.json({id:identity.oid,displayName:'Synthetic'});
   assert.ok(String(url).startsWith(issuer+'/organizations/oauth2/v2.0/'));
@@ -48,7 +48,7 @@ try {
   const user=createUser('sample','admin');
   const oldRoot=join(root,'previous');mkdirSync(oldRoot);
   const repo='tader/switchboard-plugin-microsoft',to='b'.repeat(40);
-  for(const id of ['microsoft-authentication','microsoft','outlook-mail','outlook-calendar','microsoft-todo','excel','onedrive','sharepoint']) {
+  for(const id of ['microsoft-authentication','microsoft','outlook-mail','outlook-calendar','microsoft-todo','excel','onedrive','sharepoint','word','powerpoint','org-explorer']) {
     const path='plugins/'+id;
     const source={type:'github',repo,path,commit:to};
     const dir=join(root,'plugins',id);
@@ -62,7 +62,8 @@ try {
       credentials:{obtain:async()=>({format:bundle.format,bundle,account})},
       require:name=>name==='oauth2'?oauth:old.get(name).exports});
     old.set(id,legacy);
-    const previous=legacy.services[0];
+    const mapper=manifest.permissions.required[0].rules[0].webApi?.mapper;
+    for(const previous of legacy.services)
     plugins.services.set(previous.id,{pluginId:id,service:previous});
     const rows=[];
     if(id==='microsoft-authentication') {
@@ -71,10 +72,10 @@ try {
         VALUES('source',?,?,'browser','source',?,?,?,?,'profile',1,1)`,user.id,id,account.id,account.label,encrypt({}),
           encrypt({profile:randomUUID(),coreProfile:true,bundle}));
       rows.push(get('source'));
-    } else for(const method of ['authentication-source','oauth','device']) {
+    } else for(const previous of legacy.services) for(const method of mapper?['authentication-source']:['authentication-source','oauth','device']) {
       const values=id==='microsoft'?{scopes:'Files.Read'}:{access:'read'};
       if(method==='authentication-source') values.authenticationSource='source';
-      const flow=await startConnect(user,{service:previous.id,method,name:id+'-'+method,config:values});
+      const flow=await startConnect(user,{service:previous.id,method,name:previous.id+'-'+method,config:values});
       const view=flow.status==='redirect'?await completeRedirect(flow.flowId,{code:'sample'},user):
         flow.status==='device'?(await pollDevice(flow.flowId,user)).connection:flow.connection;
       rows.push(get(view.id));
@@ -92,7 +93,7 @@ try {
     const live=instance.services[0];
     assert.equal(live.id,id==='microsoft'?'microsoft-graph':id);
     if(id==='microsoft-authentication') continue;
-    assert.equal(live.authMethods.length,3);
+    assert.equal(live.authMethods.length,mapper?1:3);
     const conn={serviceId:live.id,methodId:live.authMethods[0].id,config:{authenticationSource:'source',backend:'graph'}};
     assert.ok(connectionBindings.get(live)(conn));
     assert.equal(live.authMethods[0].credentialConsumer.format,instances.get('microsoft-authentication').services[0].authMethods[0].credentialProvider.format);
@@ -109,14 +110,15 @@ try {
   const source=sibling('microsoft-authentication');
   let count=0;
   for(const [id,{path,from,digest,manifest,rows}] of packages) {
-    const service=instances.get(id).services[0];
+    for(const service of instances.get(id).services)
     plugins.services.set(service.id,{pluginId:id,service});
     for(const row of rows) {
+      const service=instances.get(id).services.find(s=>s.id===row.service_id);
       const method=row.method_id;
       const pin={id,repo,path,from,to,permissions:manifest.permissions};
       if(method==='browser') pin.webAccount={method,format:bundle.format,digest,background:false,identity:graph+'/v1.0/me',issuer};
       else pin.webApi={method,digest,service:service.id,backend:'graph',target:graph+'/v1.0',owner,application:true,
-        ...(method==='authentication-source'?{provider:source,shared:row.credential_id}:{})};
+        ...(method==='authentication-source'?{provider:source,shared:row.credential_id??undefined}:{})};
       const review=await inspectHost(pin,row.id);
       const shared=row.credential_id?getShared(row.credential_id):undefined;
       assert.doesNotMatch(JSON.stringify(review),/synthetic/);
@@ -133,7 +135,8 @@ try {
       assert.equal(conn.credentials.accessToken,'synthetic-access');
       const pathByService={microsoft:'/me/drive',onedrive:'/me/drive',excel:'/me/drive','microsoft-todo':'/me/todo/lists',
         sharepoint:'/sites','outlook-mail':'/me/messages','outlook-calendar':'/me/events'};
-      const req={method:'GET',url:new URL(graph+'/v1.0'+pathByService[id]),headers:new Headers()};
+      const mapped=service.id==='sharepoint-download'?'/files/drive/item/content':id==='org-explorer'?'/people/me':!pathByService[id]?'/capabilities':null;
+      const req={method:'GET',url:new URL(mapped?'https://isolated.invalid'+mapped:graph+'/v1.0'+pathByService[id]),headers:new Headers()};
       await auth.authorize(req,conn,{});
       assert.equal(req.headers.get('authorization'),'Bearer synthetic-access');
       await assert.rejects(async()=>auth.authorize({...req,url:new URL('https://other.invalid/v1.0/me')},conn,{}));

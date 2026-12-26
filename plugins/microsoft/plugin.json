@@ -104,7 +104,10 @@
                   "excel",
                   "onedrive",
                   "sharepoint",
-                  "microsoft-todo"
+                  "microsoft-todo",
+                  "word",
+                  "powerpoint",
+                  "org-explorer"
                 ]
               },
               "implications": {
@@ -355,6 +358,7 @@
                 "maxBytes": 32
               },
               "alternatives": [
+                "sharepoint-download",
                 "mail",
                 "mail-outlook",
                 "calendar",
@@ -363,12 +367,27 @@
                 "todo-outlook",
                 "sharepoint",
                 "excel",
-                "onedrive"
+                "onedrive",
+                "word",
+                "powerpoint",
+                "org-explorer"
               ]
             }
           }
         ]
       }
     ]
-  }
+  },
+  "modules": [
+    "vendor/xml.js",
+    "content/template.json",
+    "content/graph.js",
+    "content/isolated.js",
+    "content/org.js",
+    "content/package.js",
+    "content/powerpoint.js",
+    "content/service.js",
+    "content/spec.js",
+    "content/word.js"
+  ]
 }

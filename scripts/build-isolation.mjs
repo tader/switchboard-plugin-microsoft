@@ -1,3 +1,4 @@
+import {content,processor} from './isolated-content.mjs';
 import {contracts} from './isolated-contracts.mjs';
 import fs from 'node:fs';
 import {outlookSpec} from '../plugins/microsoft-authentication/web-spec.ts';
@@ -57,6 +58,7 @@ const products={
   'onedrive':consumer('onedrive',[files,shared],access,{preview}),
 };
 const alternatives=[];
+content({consumer,route,access,read,products,app,json,alternatives});
 for(const [id,p] of Object.entries(products)) {
   alternatives.push(p.reference);
   if(!p.fallback) continue;
@@ -80,7 +82,7 @@ for(const [id,settings] of Object.entries(products)) {
   const methods=['GET','HEAD','POST','PUT','PATCH','DELETE'];
   p.main='isolated.ts';
   p.permissions={version:1,required:[{type:'network.http',rules:[{origin,path:'/v1.0',methods,webApi}]}]};
-  const worker=contracts(id,p,webApi);
+  const worker=processor(id,p,settings)??contracts(id,p,webApi);
   json(dir+'/plugin.json',p);
   const name=id==='microsoft'?'Microsoft Graph':p.name;
   write(dir+'/isolated.ts',worker??`export default function isolated(_context: unknown, request: {action: string}) {

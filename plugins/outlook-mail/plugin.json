@@ -110,7 +110,10 @@
                   "excel",
                   "onedrive",
                   "sharepoint",
-                  "microsoft-todo"
+                  "microsoft-todo",
+                  "word",
+                  "powerpoint",
+                  "org-explorer"
                 ]
               },
               "implications": {

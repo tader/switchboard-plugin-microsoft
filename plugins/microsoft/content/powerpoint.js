@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+import template from './template.json' with {type:'json'};
 import path from 'node:path';
 import {
   NS,
@@ -65,7 +65,7 @@ const relationship = (doc, type) =>
   );
 const blank = () =>
   packageParts(
-    fs.readFileSync(new URL('./blank.pptx', import.meta.url)),
+    Buffer.from(template, 'base64'),
     'powerpoint',
   );
 function model(parts) {

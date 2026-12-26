@@ -1,0 +1,408 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Org Explorer",
+    "version": "1.0.0",
+    "description": "Read-only organization relationships using existing Microsoft permissions."
+  },
+  "servers": [
+    {
+      "url": "https://isolated.invalid"
+    }
+  ],
+  "paths": {
+    "/people": {
+      "get": {
+        "operationId": "searchPeople",
+        "summary": "Search people by name, email or user principal name",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    },
+    "/people/{person}": {
+      "get": {
+        "operationId": "orgprofile",
+        "summary": "Read profile",
+        "parameters": [
+          {
+            "name": "person",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Person ID, email/UPN, or me."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    },
+    "/people/{person}/manager": {
+      "get": {
+        "operationId": "orgmanager",
+        "summary": "Read immediate manager",
+        "parameters": [
+          {
+            "name": "person",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Person ID, email/UPN, or me."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    },
+    "/people/{person}/manager-chain": {
+      "get": {
+        "operationId": "orgmanagerchain",
+        "summary": "Read manager chain (up to 20 levels)",
+        "parameters": [
+          {
+            "name": "person",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Person ID, email/UPN, or me."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    },
+    "/people/{person}/reports": {
+      "get": {
+        "operationId": "orgreports",
+        "summary": "List direct reports",
+        "parameters": [
+          {
+            "name": "person",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Person ID, email/UPN, or me."
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    },
+    "/people/{person}/peers": {
+      "get": {
+        "operationId": "orgpeers",
+        "summary": "List peers with the same manager",
+        "parameters": [
+          {
+            "name": "person",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Person ID, email/UPN, or me."
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    },
+    "/people/{person}/subtree": {
+      "get": {
+        "operationId": "orgsubtree",
+        "summary": "Read a bounded reporting subtree",
+        "parameters": [
+          {
+            "name": "person",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Person ID, email/UPN, or me."
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "default": 2
+            }
+          },
+          {
+            "name": "maxPeople",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    }
+  }
+}

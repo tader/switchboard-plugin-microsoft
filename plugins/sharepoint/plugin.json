@@ -110,7 +110,10 @@
                   "excel",
                   "onedrive",
                   "sharepoint",
-                  "microsoft-todo"
+                  "microsoft-todo",
+                  "word",
+                  "powerpoint",
+                  "org-explorer"
                 ]
               },
               "implications": {
@@ -208,7 +211,31 @@
                     "Sites.ReadWrite.All"
                   ]
                 }
-              ]
+              ],
+              "download": {
+                "service": "sharepoint-download",
+                "label": "SharePoint File Download",
+                "request": [
+                  "files",
+                  {},
+                  {},
+                  "content"
+                ],
+                "target": [
+                  "drives",
+                  {},
+                  "items",
+                  {},
+                  "content"
+                ],
+                "reference": "sharepoint-download",
+                "redirects": [
+                  "sharepoint.com",
+                  "sharepoint-df.com",
+                  "1drv.com",
+                  "onedrive.com"
+                ]
+              }
             }
           }
         ]
