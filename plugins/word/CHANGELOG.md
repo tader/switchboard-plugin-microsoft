@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/tader/switchboard-plugin-microsoft/compare/word-v1.1.0...word-v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* isolate Microsoft sign-in, Graph apps and Teams ([#63](https://github.com/tader/switchboard-plugin-microsoft/issues/63))
+
+### Features
+
+* isolate Microsoft sign-in, Graph apps and Teams ([#63](https://github.com/tader/switchboard-plugin-microsoft/issues/63)) ([0077bd8](https://github.com/tader/switchboard-plugin-microsoft/commit/0077bd881aa2e7ff805b5e88469e162f4c476d19))
+
 ## [1.1.0](https://github.com/tader/switchboard-plugin-microsoft/compare/word-v1.0.0...word-v1.1.0) (2026-10-16)
 
 
