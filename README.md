@@ -1,5 +1,7 @@
 # Microsoft
 
+Upgrade Switchboard to 0.29.0 or later before installing this release. Back up your data and review access before migrating existing connections.
+
 Microsoft APIs for Switchboard: browser-session authentication, Microsoft Graph, Outlook Mail and Calendar, OneDrive, To Do, Excel, Teams, Word, PowerPoint and Org Explorer. Use an existing Microsoft web session locally or through a trusted peer, or keep using an app registration with OAuth.
 
 Maintained independently from [Switchboard](https://github.com/tader/switchboard).
@@ -27,9 +29,9 @@ Each plugin retains its own ID and version. Shared helpers are resolved through 
 
 ## Existing installations
 
-Teams retains the `teams-web` plugin/service ID and all current adapter routes, convenience methods, saved-call paths, browser sign-in and token imports. Install `plugins/teams` from this repository to replace the separate Teams plugin. Existing encrypted credentials, profile data and send ledgers stay under the same plugin ID. To consolidate sign-in, reconnect a Teams connection with **Use Microsoft Authentication** and select the same source used by the other Microsoft services. See the [Teams guide](plugins/teams/README.md).
+Before an upgrade, back up your instance data and encryption key. Install a Switchboard version with isolated browser accounts and delegated API support. Review the permissions for each plugin. Service IDs stay the same. The administrator must review and apply the offline credential transitions for the exact installed versions before old connections become active. Keep the old connections and profiles during the transition.
 
-Install this repository before upgrading a Switchboard instance that bundles `microsoft`. The plugin ID, service IDs, authentication methods, settings and persistent data paths are preserved. Installed plugins replace the built-in copy. Existing connections and saved calls continue to work; keep the instance data directory and encryption key.
+Teams retains the `teams-web` plugin and service ID. Use the central Microsoft Authentication connection for browser sign-in. Existing central sessions and their send ledgers can migrate offline. Legacy local browser and token-import methods require a new authorization. See the [Teams guide](plugins/teams/docs/teams-web.md).
 
 ## Setup guides
 
@@ -63,8 +65,8 @@ Switchboard 0.17.0 can retain a small reviewed projection of an explicitly calle
 | --- | --- | --- | --- |
 | Microsoft Graph, OneDrive | `https://graph.microsoft.com/v1.0/me/drive` | `driveType` | `oauth`, `device`, `authentication-source` on Graph |
 | Outlook Calendar | `https://graph.microsoft.com/v1.0/me/calendar` | `defaultOnlineMeetingProvider` | `oauth`, `device`, `authentication-source` on Graph |
-| Word, PowerPoint | Setup's allocated loopback origin + `/capabilities` | `kind` | `authentication-source` |
-| Teams | Setup's allocated loopback origin + `/capabilities` | `transport` | `authentication-source` |
+| Word, PowerPoint | Internal adapter `/capabilities` | `kind` | `authentication-source` |
+| Teams | Internal adapter `/capabilities` | `transport` | `authentication-source` |
 
 Each field is limited to 32 UTF-8 bytes. Graph fixtures follow the documented [drive](https://learn.microsoft.com/en-us/graph/api/resources/drive?view=graph-rest-1.0) and [calendar](https://learn.microsoft.com/en-us/graph/api/resources/calendar?view=graph-rest-1.0) shapes. The capability fixtures exercise the actual adapter response. Word and PowerPoint declarations live in Microsoft's shared content helper; install its updated release to receive them. No new helper option or dependency minimum is introduced.
 

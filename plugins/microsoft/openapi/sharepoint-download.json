@@ -1,0 +1,51 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SharePoint file download",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://isolated.invalid"
+    }
+  ],
+  "paths": {
+    "/files/{drive}/{item}/content": {
+      "get": {
+        "operationId": "downloadSharePointFile",
+        "parameters": [
+          {
+            "name": "drive",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "item",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "summary": "Download a file from a SharePoint library (maximum 25 MiB)",
+        "responses": {
+          "200": {
+            "description": "File bytes",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

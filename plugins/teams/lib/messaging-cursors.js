@@ -17,6 +17,15 @@ export class MessagingCursors {
     return (this.pending ??= this.loadKey());
   }
   async loadKey() {
+    if (typeof this.root === "object" && this.root.private) {
+      const storage = this.root.private;
+      const key = "messaging-cursor-key";
+      const current = await storage.get(key);
+      if (current) return Buffer.from(current, "base64");
+      const next = randomBytes(32);
+      const written = await storage.batch([{op:"check", key, value:null}, {op:"set", key, value:next.toString("base64")}]);
+      return written ? next : Buffer.from(await storage.get(key), "base64");
+    }
     await fs.mkdir(this.root, { recursive: true, mode: 0o700 });
     const file = path.join(this.root, "messaging-cursor-key");
     try {

@@ -1,0 +1,774 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PowerPoint",
+    "version": "1.0.0",
+    "description": "Content editing through Graph file transfer and server-side Open XML processing. Reads return version-bound element IDs; edits require that version. Untouched package parts are retained. No live Office or browser session is used for data operations."
+  },
+  "servers": [
+    {
+      "url": "https://isolated.invalid"
+    }
+  ],
+  "paths": {
+    "/capabilities": {
+      "get": {
+        "operationId": "powerpointCapabilities",
+        "summary": "Read supported formats, operations and limits",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    },
+    "/files/search": {
+      "get": {
+        "operationId": "powerpointSearch",
+        "summary": "Find matching Office files",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "drive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    },
+    "/presentations": {
+      "post": {
+        "operationId": "powerpointCreate",
+        "summary": "Create a file or copy and edit a template",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "drive",
+                  "parent",
+                  "name"
+                ],
+                "properties": {
+                  "drive": {
+                    "type": "string"
+                  },
+                  "parent": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "object",
+                    "properties": {
+                      "slides": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string"
+                            },
+                            "body": {
+                              "type": "string"
+                            },
+                            "notes": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "template": {
+                    "type": "object",
+                    "required": [
+                      "drive",
+                      "item"
+                    ],
+                    "properties": {
+                      "drive": {
+                        "type": "string"
+                      },
+                      "item": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "operations": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "find",
+                            "text"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "replaceText"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "find": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string"
+                            },
+                            "expectedMatches": {
+                              "type": "integer",
+                              "default": 1,
+                              "minimum": 1,
+                              "maximum": 1000
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "text"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "setCellText"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "text"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "setShapeText"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "text"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "setNotes"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "addSlide"
+                              ]
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "body": {
+                              "type": "string"
+                            },
+                            "notes": {
+                              "type": "string"
+                            },
+                            "index": {
+                              "type": "integer"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "duplicateSlide"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "index": {
+                              "type": "integer"
+                            },
+                            "notes": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "index"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "moveSlide"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "index": {
+                              "type": "integer"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "deleteSlide"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "example": {
+                "drive": "drive-id",
+                "parent": "folder-id",
+                "name": "Presentation.pptx",
+                "content": {
+                  "slides": [
+                    {
+                      "title": "Project overview",
+                      "body": "First point\nSecond point",
+                      "notes": "Speaker notes"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        }
+      }
+    },
+    "/presentations/{drive}/{item}": {
+      "get": {
+        "operationId": "powerpointRead",
+        "summary": "Read file version and editable content",
+        "parameters": [
+          {
+            "name": "drive",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "item",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        },
+        "description": "Use the actual drive and item IDs, including for shared files; an item ID alone does not select its drive. Shared files require all-files access. Text shapes with text bodies and notes with body placeholders report editable=true. Tables report editable=false at shape level but expose cell IDs for setCellText. Non-table graphic frames (including SmartArt) report type=unsupported; other artwork may be omitted. This is a structured text view, not a rendered slide."
+      }
+    },
+    "/presentations/{drive}/{item}/edits": {
+      "post": {
+        "operationId": "powerpointEdit",
+        "summary": "Apply a version-checked batch of content edits",
+        "parameters": [
+          {
+            "name": "drive",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "item",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "operations"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "description": "Exact opaque version from the latest read."
+                  },
+                  "operations": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "find",
+                            "text"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "replaceText"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "find": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string"
+                            },
+                            "expectedMatches": {
+                              "type": "integer",
+                              "default": 1,
+                              "minimum": 1,
+                              "maximum": 1000
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "text"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "setCellText"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "text"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "setShapeText"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "text"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "setNotes"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "addSlide"
+                              ]
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "body": {
+                              "type": "string"
+                            },
+                            "notes": {
+                              "type": "string"
+                            },
+                            "index": {
+                              "type": "integer"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "duplicateSlide"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "index": {
+                              "type": "integer"
+                            },
+                            "notes": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id",
+                            "index"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "moveSlide"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            },
+                            "index": {
+                              "type": "integer"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "op",
+                            "id"
+                          ],
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "deleteSlide"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "Element identifier returned by reading this file version."
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "example": {
+                "version": "\"etag-from-read\"",
+                "operations": [
+                  {
+                    "op": "setShapeText",
+                    "id": "slide256/shape2",
+                    "text": "Updated text"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported file"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Content or structure conflict"
+          },
+          "412": {
+            "description": "Stale file version"
+          },
+          "423": {
+            "description": "File locked"
+          }
+        },
+        "description": "Use the actual drive and item IDs, including for shared files; an item ID alone does not select its drive. Shared files require all-files access. Read first for the current version and element IDs. Use setShapeText for text shapes, setNotes for notes and setCellText for table cell IDs. Unsupported graphics cannot be edited."
+      }
+    }
+  }
+}

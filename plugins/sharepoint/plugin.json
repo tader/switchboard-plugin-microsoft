@@ -8,6 +8,268 @@
   ],
   "icon": "icon.svg",
   "dependencyVersions": {
-    "microsoft": "^1.3.0"
+    "microsoft": "^2.0.0"
+  },
+  "main": "isolated.ts",
+  "permissions": {
+    "version": 1,
+    "required": [
+      {
+        "type": "network.http",
+        "rules": [
+          {
+            "origin": "https://graph.microsoft.com",
+            "path": "/v1.0",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "webApi": {
+              "service": "sharepoint",
+              "backend": "graph",
+              "account": {
+                "format": "microsoft/web-session/v1",
+                "issuer": "https://login.microsoftonline.com",
+                "tokenPath": "/oauth2/v2.0/token",
+                "capturePaths": [
+                  "/oauth2/v2.0/token",
+                  "/oauth2/token"
+                ],
+                "clients": [
+                  {
+                    "id": "5e3ce6c0-2b1f-4285-8d4b-75ee78787346",
+                    "origins": [
+                      "https://teams.microsoft.com",
+                      "https://teams.cloud.microsoft"
+                    ]
+                  },
+                  {
+                    "id": "9199bf20-a13f-4107-85dc-02114787ef48",
+                    "origins": [
+                      "https://outlook.cloud.microsoft",
+                      "https://outlook.office.com"
+                    ]
+                  }
+                ],
+                "tenantClaim": "tid",
+                "subjectClaim": "oid",
+                "identity": {
+                  "id": "id",
+                  "labels": [
+                    "mail",
+                    "userPrincipalName",
+                    "displayName"
+                  ],
+                  "query": "$select=id,displayName,mail,userPrincipalName"
+                },
+                "scopes": [
+                  "https://graph.microsoft.com/.default",
+                  "openid",
+                  "profile",
+                  "offline_access"
+                ],
+                "audiences": [
+                  {
+                    "backend": "outlook",
+                    "origin": "https://outlook.office.com",
+                    "scopes": [
+                      "https://outlook.office.com/.default",
+                      "openid",
+                      "profile",
+                      "offline_access"
+                    ]
+                  },
+                  {
+                    "backend": "skype",
+                    "origin": "https://api.spaces.skype.com",
+                    "scopes": [
+                      "https://api.spaces.skype.com/.default",
+                      "openid",
+                      "profile",
+                      "offline_access"
+                    ]
+                  },
+                  {
+                    "backend": "chatsvcagg",
+                    "origin": "https://chatsvcagg.teams.microsoft.com",
+                    "scopes": [
+                      "https://chatsvcagg.teams.microsoft.com/.default",
+                      "openid",
+                      "profile",
+                      "offline_access"
+                    ]
+                  },
+                  {
+                    "backend": "substrate",
+                    "origin": "https://substrate.office.com",
+                    "scopes": [
+                      "https://substrate.office.com/.default",
+                      "openid",
+                      "profile",
+                      "offline_access"
+                    ]
+                  }
+                ]
+              },
+              "identityPath": "/v1.0/me",
+              "identityScope": "User.Read",
+              "app": {
+                "owner": "microsoft",
+                "tenant": "common",
+                "authorizePath": "/oauth2/v2.0/authorize",
+                "devicePath": "/oauth2/v2.0/devicecode",
+                "verification": [
+                  "https://microsoft.com",
+                  "https://www.microsoft.com",
+                  "https://login.microsoftonline.com"
+                ],
+                "scopes": [
+                  "offline_access",
+                  "openid",
+                  "profile",
+                  "email",
+                  "User.Read"
+                ],
+                "products": [
+                  "outlook-mail",
+                  "outlook-calendar",
+                  "excel",
+                  "onedrive",
+                  "sharepoint",
+                  "microsoft-todo",
+                  "word",
+                  "powerpoint",
+                  "org-explorer"
+                ]
+              },
+              "implications": {
+                "Files.ReadWrite.All": [
+                  "Files.Read",
+                  "Files.ReadWrite",
+                  "Files.Read.All"
+                ],
+                "Files.Read.All": [
+                  "Files.Read"
+                ],
+                "Mail.ReadWrite.All": [
+                  "Mail.ReadWrite",
+                  "Mail.Read"
+                ],
+                "Mail.ReadWrite.Shared": [
+                  "Mail.ReadWrite",
+                  "Mail.Read"
+                ],
+                "Calendars.ReadWrite.Shared": [
+                  "Calendars.ReadWrite",
+                  "Calendars.Read"
+                ],
+                "Calendars.ReadWrite.All": [
+                  "Calendars.ReadWrite",
+                  "Calendars.Read"
+                ],
+                "Tasks.ReadWrite.Shared": [
+                  "Tasks.ReadWrite",
+                  "Tasks.Read"
+                ],
+                "Sites.ReadWrite.All": [
+                  "Sites.Read.All"
+                ],
+                "User.ReadBasic.All": [
+                  "User.Read"
+                ],
+                "User.Read.All": [
+                  "User.Read",
+                  "User.ReadBasic.All"
+                ],
+                "User.ReadWrite.All": [
+                  "User.Read",
+                  "User.ReadBasic.All",
+                  "User.Read.All"
+                ],
+                "Files.ReadWrite": [
+                  "Files.Read"
+                ],
+                "Mail.ReadWrite": [
+                  "Mail.Read"
+                ],
+                "Calendars.ReadWrite": [
+                  "Calendars.Read"
+                ],
+                "Tasks.ReadWrite": [
+                  "Tasks.Read"
+                ],
+                "Contacts.ReadWrite": [
+                  "Contacts.Read"
+                ]
+              },
+              "headers": [
+                "consistencylevel",
+                "workbook-session-id"
+              ],
+              "reference": "sharepoint",
+              "routes": [
+                {
+                  "prefixes": [
+                    "/sites",
+                    "/drives"
+                  ],
+                  "read": [
+                    "Sites.Read.All",
+                    "Sites.ReadWrite.All"
+                  ],
+                  "write": [
+                    "Sites.ReadWrite.All"
+                  ]
+                }
+              ],
+              "access": [
+                {
+                  "value": "read",
+                  "label": "Read only",
+                  "scopes": [
+                    "Sites.Read.All"
+                  ]
+                },
+                {
+                  "value": "full",
+                  "label": "Read and edit",
+                  "scopes": [
+                    "Sites.ReadWrite.All"
+                  ]
+                }
+              ],
+              "download": {
+                "service": "sharepoint-download",
+                "label": "SharePoint File Download",
+                "request": [
+                  "files",
+                  {},
+                  {},
+                  "content"
+                ],
+                "target": [
+                  "drives",
+                  {},
+                  "items",
+                  {},
+                  "content"
+                ],
+                "reference": "sharepoint-download",
+                "redirects": [
+                  "sharepoint.com",
+                  "sharepoint-df.com",
+                  "1drv.com",
+                  "onedrive.com"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
   }
 }
