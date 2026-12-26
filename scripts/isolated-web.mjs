@@ -6,6 +6,14 @@ import {randomUUID,createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 
+// Pin historical sources so release PRs never test the new manifest as its own predecessor.
+const baseline={
+  'outlook-calendar':'e308de0fdfd6bcaaf641e5cdc62c82f7c2760ab9',
+  'sharepoint':'54862bf0251f1bc5dd7ccfcff763885a47a5a26e',
+  'microsoft-todo':'ee67289c4687eb72dc0746db2df353e2473920d7',
+  'org-explorer':'ee67289c4687eb72dc0746db2df353e2473920d7',
+  'word':'ee67289c4687eb72dc0746db2df353e2473920d7',
+};
 const core=resolve(process.env.SWITCHBOARD_CORE);
 const load=name=>import(pathToFileURL(join(core,'server',name+'.ts')).href);
 const root=mkdtempSync(join(tmpdir(),'web-api-test-'));
@@ -64,7 +72,7 @@ try {
     const dir=join(root,'plugins',id);
     cpSync(path,dir,{recursive:true});
     const manifest=JSON.parse(readFileSync(join(dir,'plugin.json')));
-    const from=execFileSync('git',['rev-parse',(teams?'teams':id)+'-v'+manifest.version+'^{}'],{encoding:'utf8'}).trim();
+    const from=baseline[id]??'ebb22cccb74a3a66f139df3a236363b2c38b9ae1';
     execFileSync('tar',['-xf','-','-C',oldRoot],{input:execFileSync('git',['archive',from,path],{maxBuffer:10*1024*1024})});
     const before=JSON.parse(readFileSync(join(oldRoot,path,'plugin.json')));
     const setup=(await import(pathToFileURL(join(oldRoot,path,teams?'index.js':'index.ts')).href)).default;
