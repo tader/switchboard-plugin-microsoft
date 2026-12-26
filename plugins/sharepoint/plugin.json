@@ -8,7 +8,7 @@
   ],
   "icon": "icon.svg",
   "dependencyVersions": {
-    "microsoft": "^1.3.0"
+    "microsoft": "^2.0.0"
   },
   "main": "isolated.ts",
   "permissions": {

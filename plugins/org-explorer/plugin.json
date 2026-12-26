@@ -7,7 +7,7 @@
     "microsoft"
   ],
   "dependencyVersions": {
-    "microsoft": "^1.0.0"
+    "microsoft": "^2.0.0"
   },
   "icon": "icon.svg",
   "main": "isolated.ts",

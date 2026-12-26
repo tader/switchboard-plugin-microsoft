@@ -80,12 +80,16 @@ for(const [id,settings] of Object.entries(products)) {
   const p=load(dir+'/plugin.json');
   delete p.settings;
   if(id==='microsoft') {delete p.dependencies;delete p.dependencyVersions;}
+  else {
+    p.dependencies=['microsoft'];
+    p.dependencyVersions={microsoft:'^2.0.0'};
+  }
   const webApi={service:id==='microsoft'?'microsoft-graph':id,backend:'graph',account,identityPath:'/v1.0/me',identityScope:'User.Read',
     app,implications,headers:['consistencylevel','workbook-session-id'],...settings};
   const methods=['GET','HEAD','POST','PUT','PATCH','DELETE'];
   p.main='isolated.ts';
   p.permissions={version:1,required:[{type:'network.http',rules:[{origin,path:'/v1.0',methods,webApi}]}]};
-  const worker=processor(id,p,settings)??contracts(id,p,webApi);
+  const worker=processor(id,p)??contracts(id,p,webApi);
   json(dir+'/plugin.json',p);
   const name=id==='microsoft'?'Microsoft Graph':p.name;
   write(dir+'/isolated.ts',worker??`export default function isolated(_context: unknown, request: {action: string}) {

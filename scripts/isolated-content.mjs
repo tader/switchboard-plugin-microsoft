@@ -34,11 +34,7 @@ export function content({consumer,route,access,read,products,app,json,alternativ
       summary:'Download a file from a SharePoint library (maximum 25 MiB)',
       responses:{200:{description:'File bytes',content:{'application/octet-stream':{schema:{type:'string',format:'binary'}}}}}}}}});
 }
-export function processor(id,p,settings) {
-  if(settings.mapper) {
-    p.dependencies=['microsoft'];
-    delete p.dependencyVersions['microsoft-authentication'];
-  }
+export function processor(id,p) {
   if(id!=='microsoft') return;
   p.modules=['vendor/xml.js','content/template.json',...['graph','isolated','org','package','powerpoint','service','spec','word'].map(n=>'content/'+n+'.js')];
   return "// @ts-expect-error The content worker is JavaScript.\nexport {default} from './content/isolated.js';\n";
