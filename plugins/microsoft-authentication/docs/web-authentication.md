@@ -12,7 +12,7 @@ Use your existing Microsoft web access without registering an application. This 
 
 1. Install **Microsoft Authentication** (`plugins/microsoft-authentication`) on the computer used for sign-in, with Edge or Chrome available. Install the Microsoft product plugins you want. Update the shared **Microsoft** helper before adding Word, PowerPoint or Org Explorer to an existing installation.
 2. On that computer, add a **Microsoft Authentication** connection and choose **Sign in through the local browser**. Review the browser access prompt. The browser has ordinary access to internet and local addresses, including during redirects. Complete sign-in in the dedicated Edge or Chrome window. The window closes when authentication finishes. Switchboard shows browser sign-in instructions; no device code is needed. Upgrade Switchboard if browser sign-in is reported as unavailable.
-3. Add Outlook Mail, Calendar, OneDrive, To Do, Excel, Teams, Word, PowerPoint, Org Explorer or Microsoft Graph. Choose **Use Microsoft Authentication**, select your authentication connection and choose its access level.
+3. Add Outlook Mail, Calendar, OneDrive, To Do, Excel, Teams, Word, PowerPoint, Org Explorer or Microsoft Graph. Choose **Use a browser account**, select your authentication connection and choose its access level.
 
 Connect creates a dedicated profile. Reconnect opens that profile and checks that you sign in to the same account. Switchboard normally renews tokens over HTTP. For automatic browser renewal, approve **silent-renewal** at installation and enable silent renewal on the connection. Otherwise, reconnect when Microsoft requires another sign-in.
 

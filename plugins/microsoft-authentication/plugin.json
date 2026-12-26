@@ -58,6 +58,18 @@
                 "openid",
                 "profile",
                 "offline_access"
+              ],
+              "audiences": [
+                {
+                  "backend": "outlook",
+                  "origin": "https://outlook.office.com",
+                  "scopes": [
+                    "https://outlook.office.com/.default",
+                    "openid",
+                    "profile",
+                    "offline_access"
+                  ]
+                }
               ]
             }
           }

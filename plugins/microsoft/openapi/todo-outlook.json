@@ -1,0 +1,391 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Outlook web API",
+    "version": "2.0",
+    "description": "Private compatibility backend for existing Outlook web sessions. Microsoft has retired the public Outlook REST API; these operations are verified separately against the web-session audience and may change."
+  },
+  "servers": [
+    {
+      "url": "https://outlook.office.com/api/v2.0"
+    }
+  ],
+  "paths": {
+    "/me/taskfolders": {
+      "get": {
+        "operationId": "outlook.microsoft-todo.get..me.taskfolders",
+        "summary": "List Outlook task folders",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "outlook.microsoft-todo.post..me.taskfolders",
+        "summary": "Create task folder",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Name": "New list"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/taskfolders/{folder-id}": {
+      "patch": {
+        "operationId": "outlook.microsoft-todo.patch..me.taskfolders.folder.id.",
+        "summary": "Rename task folder",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "folder-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Name": "Updated list"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "outlook.microsoft-todo.delete..me.taskfolders.folder.id.",
+        "summary": "Delete task folder",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "folder-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/me/tasks": {
+      "get": {
+        "operationId": "outlook.microsoft-todo.get..me.tasks",
+        "summary": "List tasks",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "outlook.microsoft-todo.post..me.tasks",
+        "summary": "Create task",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Subject": "New task",
+                "Body": {
+                  "ContentType": "Text",
+                  "Content": ""
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/taskfolders/{folder-id}/tasks": {
+      "get": {
+        "operationId": "outlook.microsoft-todo.get..me.taskfolders.folder.id.tasks",
+        "summary": "List tasks",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "folder-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "outlook.microsoft-todo.post..me.taskfolders.folder.id.tasks",
+        "summary": "Create task",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "folder-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Subject": "New task",
+                "Body": {
+                  "ContentType": "Text",
+                  "Content": ""
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/tasks/{task-id}": {
+      "get": {
+        "operationId": "outlook.microsoft-todo.get..me.tasks.task.id.",
+        "summary": "Read task",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "task-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "outlook.microsoft-todo.patch..me.tasks.task.id.",
+        "summary": "Update task",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "task-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Subject": "Updated task"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "outlook.microsoft-todo.delete..me.tasks.task.id.",
+        "summary": "Delete task",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "task-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/me/tasks/{task-id}/complete": {
+      "post": {
+        "operationId": "outlook.microsoft-todo.post..me.tasks.task.id.complete",
+        "summary": "Complete task",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "task-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

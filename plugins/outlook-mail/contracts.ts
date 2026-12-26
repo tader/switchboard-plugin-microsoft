@@ -1,7 +1,8 @@
+import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { emailOperations } from "./email-schema.ts";
-import { Cursors } from "./cursors.ts";
+import { Cursors, type CursorStore } from "./cursors.ts";
 import type {
   Connection,
   ContractContext,
@@ -210,6 +211,7 @@ function message(input: Record<string, any>) {
 }
 export interface ContractOptions {
   log?: Pick<Logger, "warn">;
+  isolatedStorage?: CursorStore;
   /** Total time a folder listing waits for role resolution. */
   roleBudgetMs?: number;
   /** How long a complete role map stays cached per connection. */
@@ -222,7 +224,7 @@ export function createContracts(
   dataDir: string,
   options: ContractOptions = {},
 ): ContractDefinition {
-  const cursors = new Cursors(dataDir),
+  const cursors = new Cursors(dataDir, options.isolatedStorage),
     operations: ContractDefinition["operations"] = {};
   const available = (c: Connection) =>
     Object.keys(operations).filter((n) =>
@@ -379,7 +381,7 @@ export function createContracts(
     const names = Object.keys(wellKnown);
     let settled = 0;
     const select = query({ $select: field(ctx.connection, "id") });
-    if (!web(ctx.connection)) {
+    if (!web(ctx.connection) && !options.isolatedStorage) {
       // One Graph JSON batch instead of one request per folder (also stays under mailbox concurrency limits).
       const r = await request(ctx, "/$batch", "POST", {
         requests: names.map((name, i) => ({

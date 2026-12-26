@@ -1,0 +1,686 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Outlook web API",
+    "version": "2.0",
+    "description": "Private compatibility backend for existing Outlook web sessions. Microsoft has retired the public Outlook REST API; these operations are verified separately against the web-session audience and may change."
+  },
+  "servers": [
+    {
+      "url": "https://outlook.office.com/api/v2.0"
+    }
+  ],
+  "paths": {
+    "/me/messages": {
+      "get": {
+        "operationId": "outlook.outlook-mail.get..me.messages",
+        "summary": "List messages",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable. List queries support $filter, $select, $orderby and $top with Outlook PascalCase fields; these are passed through to the provider, not translated from Graph.",
+        "parameters": [
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "outlook.outlook-mail.post..me.messages",
+        "summary": "Create a draft",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Subject": "Draft",
+                "Body": {
+                  "ContentType": "Text",
+                  "Content": "Hello"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/mailfolders/{folder-id}/messages": {
+      "get": {
+        "operationId": "outlook.outlook-mail.get..me.mailfolders.folder.id.messages",
+        "summary": "List messages",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable. List queries support $filter, $select, $orderby and $top with Outlook PascalCase fields; these are passed through to the provider, not translated from Graph.",
+        "parameters": [
+          {
+            "name": "folder-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "outlook.outlook-mail.post..me.mailfolders.folder.id.messages",
+        "summary": "Create a draft",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "folder-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Subject": "Draft",
+                "Body": {
+                  "ContentType": "Text",
+                  "Content": "Hello"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/mailfolders": {
+      "get": {
+        "operationId": "outlook.outlook-mail.get..me.mailfolders",
+        "summary": "List mail folders",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/me/mailfolders/{folder-id}/childfolders": {
+      "get": {
+        "operationId": "outlook.outlook-mail.get..me.mailfolders.folder.id.childfolders",
+        "summary": "List child mail folders",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "folder-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/me/messages/{message-id}": {
+      "get": {
+        "operationId": "outlook.outlook-mail.get..me.messages.message.id.",
+        "summary": "Read message",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable. Use this slash-form route; parenthesized /me/messages('id') is outside the connection boundary. Meeting accept/decline actions belong to calendar events, not mail messages. /me/people is outside this mail boundary.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "outlook.outlook-mail.patch..me.messages.message.id.",
+        "summary": "Update message",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable. Update a draft Body with {\"Body\":{\"ContentType\":\"Text\",\"Content\":\"Reply text\"}}, then POST the draft /send action.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "IsRead": true
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "outlook.outlook-mail.delete..me.messages.message.id.",
+        "summary": "Delete message",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/me/messages/{message-id}/attachments": {
+      "get": {
+        "operationId": "outlook.outlook-mail.get..me.messages.message.id.attachments",
+        "summary": "List attachments",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "outlook.outlook-mail.post..me.messages.message.id.attachments",
+        "summary": "Attach a file to a draft",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "@odata.type": "#Microsoft.OutlookServices.FileAttachment",
+                "Name": "example.txt",
+                "ContentBytes": "SGVsbG8="
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/messages/{message-id}/attachments/{attachment-id}": {
+      "get": {
+        "operationId": "outlook.outlook-mail.get..me.messages.message.id.attachments.attachment.id.",
+        "summary": "Read attachment",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachment-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "$select",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/me/messages/{message-id}/move": {
+      "post": {
+        "operationId": "outlook.outlook-mail.post..me.messages.message.id.move",
+        "summary": "Move message",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "DestinationId": "archive"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/messages/{message-id}/reply": {
+      "post": {
+        "operationId": "outlook.outlook-mail.post..me.messages.message.id.reply",
+        "summary": "Reply to message",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Comment": "Thank you"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/messages/{message-id}/replyall": {
+      "post": {
+        "operationId": "outlook.outlook-mail.post..me.messages.message.id.replyall",
+        "summary": "Reply to all",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable. Sends a reply-all directly using Comment text and provider reply recipients; it does not create an editable draft. Acceptance is not proof of delivery.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Comment": "Thank you"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/messages/{message-id}/forward": {
+      "post": {
+        "operationId": "outlook.outlook-mail.post..me.messages.message.id.forward",
+        "summary": "Forward message",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Comment": "For your information",
+                "ToRecipients": [
+                  {
+                    "EmailAddress": {
+                      "Address": "someone@example.com"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/messages/{message-id}/send": {
+      "post": {
+        "operationId": "outlook.outlook-mail.post..me.messages.message.id.send",
+        "summary": "Send a draft",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable. Sends the existing draft ID after any Body updates; this is a write, not a draft preview.",
+        "parameters": [
+          {
+            "name": "message-id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/me/sendmail": {
+      "post": {
+        "operationId": "outlook.outlook-mail.post..me.sendmail",
+        "summary": "Send mail",
+        "description": "Outlook web API. JSON property names and OData fields use PascalCase; Graph request bodies and IDs are not interchangeable.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "Message": {
+                  "Subject": "Hello",
+                  "Body": {
+                    "ContentType": "Text",
+                    "Content": "Hello"
+                  },
+                  "ToRecipients": [
+                    {
+                      "EmailAddress": {
+                        "Address": "someone@example.com"
+                      }
+                    }
+                  ]
+                },
+                "SaveToSentItems": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

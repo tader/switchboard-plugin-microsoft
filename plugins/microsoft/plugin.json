@@ -3,47 +3,372 @@
   "name": "Microsoft",
   "version": "1.5.0",
   "description": "Microsoft sign-in for Microsoft Graph (Microsoft 365, Outlook.com, OneDrive). Other plugins build services such as Outlook Mail on top of it.",
-  "dependencies": [
-    "oauth2",
-    "microsoft-authentication"
-  ],
   "icon": "icon.svg",
-  "settings": [
-    {
-      "key": "clientId",
-      "label": "Application (client) ID",
-      "description": "From an app registration in the Microsoft Entra admin center. See the setup guide under Docs."
-    },
-    {
-      "key": "clientSecret",
-      "label": "Client secret",
-      "type": "secret",
-      "description": "For browser sign-in. Not needed for sign-in with a code."
-    },
-    {
-      "key": "tenant",
-      "label": "Accounts",
-      "type": "select",
-      "default": "common",
-      "options": [
-        {
-          "value": "common",
-          "label": "Work, school and personal Microsoft accounts"
-        },
-        {
-          "value": "organizations",
-          "label": "Work and school accounts only"
-        },
-        {
-          "value": "consumers",
-          "label": "Personal Microsoft accounts only"
-        }
-      ],
-      "description": "Must match the app registration's supported account types. For one organization only, enter its tenant ID under a connection's Advanced settings."
-    }
-  ],
-  "dependencyVersions": {
-    "oauth2": "^1.0.0",
-    "microsoft-authentication": "^1.2.0"
+  "main": "isolated.ts",
+  "permissions": {
+    "version": 1,
+    "required": [
+      {
+        "type": "network.http",
+        "rules": [
+          {
+            "origin": "https://graph.microsoft.com",
+            "path": "/v1.0",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "webApi": {
+              "service": "microsoft-graph",
+              "backend": "graph",
+              "account": {
+                "format": "microsoft/web-session/v1",
+                "issuer": "https://login.microsoftonline.com",
+                "tokenPath": "/oauth2/v2.0/token",
+                "capturePaths": [
+                  "/oauth2/v2.0/token",
+                  "/oauth2/token"
+                ],
+                "clients": [
+                  {
+                    "id": "5e3ce6c0-2b1f-4285-8d4b-75ee78787346",
+                    "origins": [
+                      "https://teams.microsoft.com",
+                      "https://teams.cloud.microsoft"
+                    ]
+                  },
+                  {
+                    "id": "9199bf20-a13f-4107-85dc-02114787ef48",
+                    "origins": [
+                      "https://outlook.cloud.microsoft",
+                      "https://outlook.office.com"
+                    ]
+                  }
+                ],
+                "tenantClaim": "tid",
+                "subjectClaim": "oid",
+                "identity": {
+                  "id": "id",
+                  "labels": [
+                    "mail",
+                    "userPrincipalName",
+                    "displayName"
+                  ],
+                  "query": "$select=id,displayName,mail,userPrincipalName"
+                },
+                "scopes": [
+                  "https://graph.microsoft.com/.default",
+                  "openid",
+                  "profile",
+                  "offline_access"
+                ],
+                "audiences": [
+                  {
+                    "backend": "outlook",
+                    "origin": "https://outlook.office.com",
+                    "scopes": [
+                      "https://outlook.office.com/.default",
+                      "openid",
+                      "profile",
+                      "offline_access"
+                    ]
+                  }
+                ]
+              },
+              "identityPath": "/v1.0/me",
+              "identityScope": "User.Read",
+              "app": {
+                "owner": "microsoft",
+                "tenant": "common",
+                "authorizePath": "/oauth2/v2.0/authorize",
+                "devicePath": "/oauth2/v2.0/devicecode",
+                "verification": [
+                  "https://microsoft.com",
+                  "https://www.microsoft.com",
+                  "https://login.microsoftonline.com"
+                ],
+                "scopes": [
+                  "offline_access",
+                  "openid",
+                  "profile",
+                  "email",
+                  "User.Read"
+                ],
+                "products": [
+                  "outlook-mail",
+                  "outlook-calendar",
+                  "excel",
+                  "onedrive",
+                  "sharepoint",
+                  "microsoft-todo"
+                ]
+              },
+              "implications": {
+                "Files.ReadWrite.All": [
+                  "Files.Read",
+                  "Files.ReadWrite",
+                  "Files.Read.All"
+                ],
+                "Files.Read.All": [
+                  "Files.Read"
+                ],
+                "Mail.ReadWrite.All": [
+                  "Mail.ReadWrite",
+                  "Mail.Read"
+                ],
+                "Mail.ReadWrite.Shared": [
+                  "Mail.ReadWrite",
+                  "Mail.Read"
+                ],
+                "Calendars.ReadWrite.Shared": [
+                  "Calendars.ReadWrite",
+                  "Calendars.Read"
+                ],
+                "Calendars.ReadWrite.All": [
+                  "Calendars.ReadWrite",
+                  "Calendars.Read"
+                ],
+                "Tasks.ReadWrite.Shared": [
+                  "Tasks.ReadWrite",
+                  "Tasks.Read"
+                ],
+                "Sites.ReadWrite.All": [
+                  "Sites.Read.All"
+                ],
+                "User.ReadBasic.All": [
+                  "User.Read"
+                ],
+                "User.Read.All": [
+                  "User.Read",
+                  "User.ReadBasic.All"
+                ],
+                "User.ReadWrite.All": [
+                  "User.Read",
+                  "User.ReadBasic.All",
+                  "User.Read.All"
+                ],
+                "Files.ReadWrite": [
+                  "Files.Read"
+                ],
+                "Mail.ReadWrite": [
+                  "Mail.Read"
+                ],
+                "Calendars.ReadWrite": [
+                  "Calendars.Read"
+                ],
+                "Tasks.ReadWrite": [
+                  "Tasks.Read"
+                ],
+                "Contacts.ReadWrite": [
+                  "Contacts.Read"
+                ]
+              },
+              "headers": [
+                "consistencylevel",
+                "workbook-session-id"
+              ],
+              "reference": "graph",
+              "routes": [
+                {
+                  "prefixes": [
+                    "/me"
+                  ],
+                  "read": [
+                    "User.Read"
+                  ],
+                  "write": [],
+                  "exact": true
+                },
+                {
+                  "prefixes": [
+                    "/me/messages",
+                    "/me/mailfolders",
+                    "/me/sendmail"
+                  ],
+                  "read": [
+                    "Mail.Read",
+                    "Mail.ReadWrite"
+                  ],
+                  "write": [
+                    "Mail.ReadWrite"
+                  ],
+                  "send": [
+                    "Mail.Send"
+                  ],
+                  "sendPaths": [
+                    "/me/sendmail",
+                    "/me/messages/{id}/reply",
+                    "/me/messages/{id}/replyall",
+                    "/me/messages/{id}/forward",
+                    "/me/messages/{id}/send"
+                  ]
+                },
+                {
+                  "prefixes": [
+                    "/me/calendar",
+                    "/me/calendars",
+                    "/me/calendarview",
+                    "/me/events",
+                    "/me/calendargroups",
+                    "/me/findmeetingtimes"
+                  ],
+                  "read": [
+                    "Calendars.Read",
+                    "Calendars.ReadWrite"
+                  ],
+                  "write": [
+                    "Calendars.ReadWrite"
+                  ]
+                },
+                {
+                  "prefixes": [
+                    "/me/drive"
+                  ],
+                  "read": [
+                    "Files.Read",
+                    "Files.Read.All",
+                    "Files.ReadWrite",
+                    "Files.ReadWrite.All"
+                  ],
+                  "write": [
+                    "Files.ReadWrite",
+                    "Files.ReadWrite.All"
+                  ]
+                },
+                {
+                  "prefixes": [
+                    "/drives",
+                    "/sites",
+                    "/shares"
+                  ],
+                  "read": [
+                    "Files.Read.All",
+                    "Files.ReadWrite.All"
+                  ],
+                  "write": [
+                    "Files.ReadWrite.All"
+                  ]
+                },
+                {
+                  "prefixes": [
+                    "/sites",
+                    "/drives"
+                  ],
+                  "read": [
+                    "Sites.Read.All",
+                    "Sites.ReadWrite.All"
+                  ],
+                  "write": [
+                    "Sites.ReadWrite.All"
+                  ]
+                },
+                {
+                  "prefixes": [
+                    "/me/todo"
+                  ],
+                  "read": [
+                    "Tasks.Read",
+                    "Tasks.ReadWrite"
+                  ],
+                  "write": [
+                    "Tasks.ReadWrite"
+                  ]
+                },
+                {
+                  "prefixes": [
+                    "/me/contacts",
+                    "/me/contactfolders"
+                  ],
+                  "read": [
+                    "Contacts.Read",
+                    "Contacts.ReadWrite"
+                  ],
+                  "write": [
+                    "Contacts.ReadWrite"
+                  ]
+                },
+                {
+                  "prefixes": [
+                    "/me/people"
+                  ],
+                  "read": [
+                    "People.Read",
+                    "People.ReadWrite"
+                  ],
+                  "write": [
+                    "People.ReadWrite"
+                  ]
+                },
+                {
+                  "prefixes": [
+                    "/users"
+                  ],
+                  "read": [
+                    "User.Read.All",
+                    "Directory.Read.All",
+                    "User.ReadWrite.All",
+                    "Directory.ReadWrite.All"
+                  ],
+                  "write": [
+                    "User.ReadWrite.All",
+                    "Directory.ReadWrite.All"
+                  ]
+                },
+                {
+                  "prefixes": [
+                    "/groups"
+                  ],
+                  "read": [
+                    "Group.Read.All",
+                    "GroupMember.Read.All",
+                    "Group.ReadWrite.All",
+                    "GroupMember.ReadWrite.All"
+                  ],
+                  "write": [
+                    "Group.ReadWrite.All",
+                    "GroupMember.ReadWrite.All"
+                  ]
+                }
+              ],
+              "access": [],
+              "custom": {
+                "linked": [
+                  "User.Read",
+                  "Files.ReadWrite.All"
+                ],
+                "oauth": [
+                  "Mail.ReadWrite",
+                  "Mail.Send",
+                  "Calendars.ReadWrite",
+                  "Contacts.ReadWrite",
+                  "Files.ReadWrite",
+                  "Tasks.ReadWrite"
+                ]
+              },
+              "preview": {
+                "path": "/v1.0/me/drive",
+                "field": "driveType",
+                "maxBytes": 32
+              },
+              "alternatives": [
+                "mail",
+                "mail-outlook",
+                "calendar",
+                "calendar-outlook",
+                "todo",
+                "todo-outlook",
+                "sharepoint",
+                "excel",
+                "onedrive"
+              ]
+            }
+          }
+        ]
+      }
+    ]
   }
 }
