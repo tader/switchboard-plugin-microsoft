@@ -1,5 +1,7 @@
 # Microsoft
 
+Upgrade Switchboard to 0.29.0 or later before installing this release. Back up your data and review access before migrating existing connections.
+
 Microsoft APIs for Switchboard: browser-session authentication, Microsoft Graph, Outlook Mail and Calendar, OneDrive, To Do, Excel, Teams, Word, PowerPoint and Org Explorer. Use an existing Microsoft web session locally or through a trusted peer, or keep using an app registration with OAuth.
 
 Maintained independently from [Switchboard](https://github.com/tader/switchboard).
