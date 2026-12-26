@@ -21,7 +21,7 @@ export function content({consumer,route,access,read,products,app,json,alternativ
     app.products.push(id);
     const org=id==='org-explorer';
     const routes=org?[route(['/me','/users'],['User.ReadBasic.All'],[])]:products.onedrive.routes;
-    products[id]=consumer(id,routes,org?[read('User.ReadBasic.All')]:[access[1],access[0],access[2]],{mapper:org?directory:files});
+    products[id]=consumer(id,routes,org?[read('User.ReadBasic.All')]:[access[1],access[0],access[2]],{mapper:org?directory:files,...!org?{preview:{path:'/capabilities',field:'kind',maxBytes:32}}:{}});
     json(dir+'openapi/'+id+'.json',contentSpec(id,base));
   }
   const service='sharepoint-download';

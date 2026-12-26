@@ -1,8 +1,8 @@
 import {execFileSync} from 'node:child_process';
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,cpSync} from 'node:fs';
+import {writeFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,cpSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 
@@ -25,6 +25,7 @@ const {startConnect,completeRedirect,pollDevice,loadConnection}=await load('conn
 const oauth=await import(pathToFileURL(join(core,'plugins/oauth2/index.ts')).href);
 const instances=new Map(),old=new Map(),packages=new Map();
 const original=globalThis.fetch;
+const ledger={[createHash('sha256').update('synthetic-idempotency-key').digest('hex')]:{fingerprint:'previous',status:'prepared'}};
 const identity={tenant:randomUUID(),oid:randomUUID()};
 const account={id:identity.tenant+':'+identity.oid,label:'Synthetic'};
 const graph='https://graph.microsoft.com', issuer='https://login.microsoftonline.com';
@@ -32,7 +33,15 @@ const config={clientId:'synthetic-client',clientSecret:'synthetic-secret',tenant
 const bundle={format:'microsoft/web-session/v1',identity,origin:'https://teams.microsoft.com',clientId:'5e3ce6c0-2b1f-4285-8d4b-75ee78787346',
   refreshToken:'synthetic-refresh',accessToken:'synthetic-access',expiresAt:Date.now()+3600000,generation:randomUUID(),
   scope:'User.Read User.ReadBasic.All Files.ReadWrite.All Sites.Read.All Mail.Read Calendars.Read Tasks.Read'};
-globalThis.fetch=async (url,options)=>{
+const chatToken='e30.'+Buffer.from(JSON.stringify({skypeid:'orgid:'+identity.oid,tid:identity.tenant})).toString('base64url')+'.fixture';
+const exchange='https://teams.microsoft.com/api/authsvc/v1.0/authz';
+const directory='https://teams.microsoft.com/api/csa/api/v1/teams/users/me?isPrefetch=false&enableMembershipSummary=true';
+const renew=issuer+'/'+identity.tenant+'/oauth2/v2.0/token';
+const fixture=globalThis.fetch=async (url,options)=>{
+  if(String(url)===exchange) return Response.json({tokens:{skypeToken:chatToken,expiresIn:3600},region:'emea'});
+  if(String(url)===directory) return Response.json({chats:[],teams:[]});
+  if(String(url)===renew) return Response.json({access_token:'synthetic-'+new URL(options.body.get('scope').split(' ')[0]).hostname,
+    refresh_token:'synthetic-next',token_type:'Bearer',expires_in:3600,scope:options.body.get('scope')});
   if(String(url).startsWith(graph+'/v1.0/me?')) return Response.json({id:identity.oid,displayName:'Synthetic'});
   assert.ok(String(url).startsWith(issuer+'/organizations/oauth2/v2.0/'));
   if(String(url).endsWith('/devicecode')) return Response.json({verification_uri:'https://microsoft.com/devicelogin',
@@ -48,16 +57,17 @@ try {
   const user=createUser('sample','admin');
   const oldRoot=join(root,'previous');mkdirSync(oldRoot);
   const repo='tader/switchboard-plugin-microsoft',to='b'.repeat(40);
-  for(const id of ['microsoft-authentication','microsoft','outlook-mail','outlook-calendar','microsoft-todo','excel','onedrive','sharepoint','word','powerpoint','org-explorer']) {
-    const path='plugins/'+id;
+  for(const id of ['microsoft-authentication','microsoft','outlook-mail','outlook-calendar','microsoft-todo','excel','onedrive','sharepoint','word','powerpoint','org-explorer','teams-web']) {
+    const teams=id==='teams-web';
+    const path='plugins/'+(teams?'teams':id);
     const source={type:'github',repo,path,commit:to};
     const dir=join(root,'plugins',id);
     cpSync(path,dir,{recursive:true});
     const manifest=JSON.parse(readFileSync(join(dir,'plugin.json')));
-    const from=execFileSync('git',['rev-parse',id+'-v'+manifest.version+'^{}'],{encoding:'utf8'}).trim();
+    const from=execFileSync('git',['rev-parse',(teams?'teams':id)+'-v'+manifest.version+'^{}'],{encoding:'utf8'}).trim();
     execFileSync('tar',['-xf','-','-C',oldRoot],{input:execFileSync('git',['archive',from,path],{maxBuffer:10*1024*1024})});
     const before=JSON.parse(readFileSync(join(oldRoot,path,'plugin.json')));
-    const setup=(await import(pathToFileURL(join(oldRoot,path,'index.ts')).href)).default;
+    const setup=(await import(pathToFileURL(join(oldRoot,path,teams?'index.js':'index.ts')).href)).default;
     const legacy=await setup({dataDir:root,dir:join(oldRoot,path),settings:id==='microsoft'?config:{},capabilities:{deviceBrowser:true},
       credentials:{obtain:async()=>({format:bundle.format,bundle,account})},
       require:name=>name==='oauth2'?oauth:old.get(name).exports});
@@ -72,13 +82,19 @@ try {
         VALUES('source',?,?,'browser','source',?,?,?,?,'profile',1,1)`,user.id,id,account.id,account.label,encrypt({}),
           encrypt({profile:randomUUID(),coreProfile:true,bundle}));
       rows.push(get('source'));
-    } else for(const previous of legacy.services) for(const method of mapper?['authentication-source']:['authentication-source','oauth','device']) {
+    } else for(const previous of legacy.services) for(const method of mapper||teams?['authentication-source']:['authentication-source','oauth','device']) {
       const values=id==='microsoft'?{scopes:'Files.Read'}:{access:'read'};
       if(method==='authentication-source') values.authenticationSource='source';
       const flow=await startConnect(user,{service:previous.id,method,name:previous.id+'-'+method,config:values});
       const view=flow.status==='redirect'?await completeRedirect(flow.flowId,{code:'sample'},user):
         flow.status==='device'?(await pollDevice(flow.flowId,user)).connection:flow.connection;
       rows.push(get(view.id));
+      if(teams) {
+        const profile=decrypt(get(view.id).credentials_enc).profile;
+        const folder=join(root,'plugin-data',id,'profiles',profile);
+        mkdirSync(folder,{recursive:true});
+        writeFileSync(join(folder,'send-ledger.json'),JSON.stringify(ledger));
+      }
     }
     const retired=protectSettings({manifest:before,source:{...source,commit:from}},{manifest,source},
       encrypt(id==='microsoft'?config:{}),rows.map(connectionStamp));
@@ -93,10 +109,14 @@ try {
     const live=instance.services[0];
     assert.equal(live.id,id==='microsoft'?'microsoft-graph':id);
     if(id==='microsoft-authentication') continue;
-    assert.equal(live.authMethods.length,mapper?1:3);
+    assert.equal(live.authMethods.length,mapper||teams?1:3);
     const conn={serviceId:live.id,methodId:live.authMethods[0].id,config:{authenticationSource:'source',backend:'graph'}};
     assert.ok(connectionBindings.get(live)(conn));
     assert.equal(live.authMethods[0].credentialConsumer.format,instances.get('microsoft-authentication').services[0].authMethods[0].credentialProvider.format);
+    if(['microsoft','onedrive','outlook-calendar','word','powerpoint','teams-web'].includes(id)) {
+      assert.equal(live.outputPreviews.length,1);
+      assert.deepEqual(live.outputPreviews[0].authMethods,live.authMethods.map(m=>m.id));
+    }
     const ref=live.openapi(conn);
     assert.ok(ref?.paths);
     console.log(id,Object.keys(ref.paths).length,'operations paths');
@@ -119,6 +139,11 @@ try {
       if(method==='browser') pin.webAccount={method,format:bundle.format,digest,background:false,identity:graph+'/v1.0/me',issuer};
       else pin.webApi={method,digest,service:service.id,backend:'graph',target:graph+'/v1.0',owner,application:true,
         ...(method==='authentication-source'?{provider:source,shared:row.credential_id??undefined}:{})};
+      if(id==='teams-web') {
+        pin.webApi.owner={...sibling(id),from};
+        pin.webApi.application=false;
+        pin.webApi.profile={directory:'profiles',profile:'profile',envelope:'microsoft',file:'send-ledger.json'};
+      }
       const review=await inspectHost(pin,row.id);
       const shared=row.credential_id?getShared(row.credential_id):undefined;
       assert.doesNotMatch(JSON.stringify(review),/synthetic/);
@@ -132,6 +157,58 @@ try {
       if(shared) assert.equal(getShared(row.credential_id).credentials_enc,shared.credentials_enc);
       if(method==='browser') continue;
       const {conn,method:auth}=loadConnection(user.id,row.id);
+      if(id==='teams-web') {
+        const pkg=isolatedPackage(join(root,'plugins',id),manifest,{type:'github',repo,path,to,commit:to});
+        const {storageFor}=await load('plugins/sandbox/storage');
+        const storage=storageFor(root,pkg.identity,user.id,row.id);
+        const snapshot=storage({type:'storage',op:'get',area:'persistent',key:'snapshot/0'});
+        assert.deepEqual(JSON.parse(Buffer.from(snapshot,'base64')),ledger);
+        const controller=new AbortController();
+        const calls=[];
+        const send=async(_g,url,_signal,method,body,_cookies,_values,_stream,_upload,_check,headers)=>{
+          calls.push(url);
+          if(url===exchange) assert.equal(headers.authorization,'Bearer synthetic-api.spaces.skype.com');
+          if(url===directory) assert.equal(headers.authorization,'Bearer synthetic-chatsvcagg.teams.microsoft.com');
+          if(url.startsWith('https://emea.ng.msg.teams.microsoft.com/v1/users/ME/conversations?')) {
+            assert.equal(headers.authentication,'skypetoken='+chatToken);
+            return Response.json({conversations:[]});
+          }
+          return fixture(url,{method,headers,body});
+        };
+        const target=await webApiService(id,'Teams',pkg,controller.signal,{},undefined,send);
+        const live=target.service.authMethods[0];
+        const invoke=async(path,method='GET',body)=>{
+          const req={method,url:new URL('https://isolated.invalid'+path),headers:new Headers()};
+          const rotation=await live.authorize(req,conn,{});
+          if(rotation?.credentials) conn.credentials=rotation.credentials;
+          return target.dispatch(req.url,req.method,controller.signal,{headers:req.headers,connection:conn.id,user:user.id,values:conn.config,body});
+        };
+        await assert.rejects(invoke('/chats/test/messages','POST'));
+        assert.equal(calls.length,0);
+        const result=await invoke('/chats/discovery?limit=1');
+        assert.equal(result.status,200,await result.clone().text());
+        assert.deepEqual((await result.json()).items,[]);
+        const channels=await invoke('/channels');
+        assert.equal(channels.status,200,await channels.clone().text());
+        assert.ok(calls.includes(directory));
+        const first='messaging.conversations.list';
+        assert.ok(service.contracts.available(conn).includes(first));
+        assert.ok(!service.contracts.available(conn).includes('messaging.messages.send'));
+        const page=await service.contracts.operations[first].invoke({},{
+          connection:conn,signal:controller.signal,checkAccess:async()=>{},
+          request:({url,method})=>invoke(url.slice('https://isolated.invalid'.length),method)});
+        assert.deepEqual(page.items,[]);
+        const status=await invoke('/status');
+        assert.equal((await status.json()).authMode,'microsoft');
+        conn.config.access='write';
+        const start=calls.length;
+        const replay=await invoke('/chats/synthetic/messages','POST',JSON.stringify({text:'example',idempotencyKey:'synthetic-idempotency-key'}));
+        assert.equal((await replay.json()).error.code,'idempotency_conflict');
+        assert.deepEqual(calls.slice(start),[exchange]);
+        controller.abort();
+        count++;
+        continue;
+      }
       assert.equal(conn.credentials.accessToken,'synthetic-access');
       const pathByService={microsoft:'/me/drive',onedrive:'/me/drive',excel:'/me/drive','microsoft-todo':'/me/todo/lists',
         sharepoint:'/sites','outlook-mail':'/me/messages','outlook-calendar':'/me/events'};

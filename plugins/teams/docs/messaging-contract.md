@@ -13,8 +13,7 @@ restricted, deleted and unavailable content is returned without its body.
 
 New connections and reconnects default to read-only; select read/write explicitly
 to advertise common sends. Explicit read-only connections also block legacy provider
-writes. Existing connections without an access setting retain legacy API behavior,
-but cannot use common writes until reconnected with read/write access.
+writes. Reconnect older connections without an access setting and select the intended access explicitly.
 
 History is partial, not an archive. Discovery and message cursors are signed and
 bound to the account, connection and query. Provider continuation state is bounded

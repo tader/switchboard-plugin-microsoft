@@ -1,3 +1,4 @@
+import {teams} from './isolated-teams.mjs';
 import {content,processor} from './isolated-content.mjs';
 import {contracts} from './isolated-contracts.mjs';
 import fs from 'node:fs';
@@ -15,7 +16,9 @@ const source=load(auth);
 const {origin,webAccount:account}=source.permissions.required[0].rules[0];
 const outlook='https://outlook.office.com';
 const audience=(backend,origin)=>({backend,origin,scopes:[origin+'/.default','openid','profile','offline_access']});
-account.audiences=[audience('outlook',outlook)];
+account.audiences=[audience('outlook',outlook),audience('skype','https://api.spaces.skype.com'),
+  audience('chatsvcagg','https://chatsvcagg.teams.microsoft.com'),audience('substrate','https://substrate.office.com')];
+teams({origin,account,json,load});
 json(auth,source);
 
 const app={owner:'microsoft',tenant:'common',authorizePath:'/oauth2/v2.0/authorize',devicePath:'/oauth2/v2.0/devicecode',
@@ -50,7 +53,7 @@ const fallback=routes=>({fallback:{...account.audiences[0],path:'/api/v2.0',rout
 const products={
   'outlook-mail':consumer('mail',[mail],[level('full','Read, send, organize and delete mail','Mail.ReadWrite','Mail.Send'),
     read('Mail.Read'),level('send','Read and send','Mail.Read','Mail.Send')],fallback([mail])),
-  'outlook-calendar':consumer('calendar',[calendar],[full('Calendars.ReadWrite'),read('Calendars.Read')],fallback([calendar])),
+  'outlook-calendar':consumer('calendar',[calendar],[full('Calendars.ReadWrite'),read('Calendars.Read')],{...fallback([calendar]),preview:{path:'/v1.0/me/calendar',field:'defaultOnlineMeetingProvider',maxBytes:32}}),
   'microsoft-todo':consumer('todo',[task],[full('Tasks.ReadWrite'),read('Tasks.Read')],
     fallback([rw(['/me/tasks','/me/taskfolders','/me/taskgroups'],'Tasks')])),
   'sharepoint':consumer('sharepoint',[sites],[read('Sites.Read.All'),full('Sites.ReadWrite.All')]),

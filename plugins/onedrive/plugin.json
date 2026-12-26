@@ -82,6 +82,36 @@
                       "profile",
                       "offline_access"
                     ]
+                  },
+                  {
+                    "backend": "skype",
+                    "origin": "https://api.spaces.skype.com",
+                    "scopes": [
+                      "https://api.spaces.skype.com/.default",
+                      "openid",
+                      "profile",
+                      "offline_access"
+                    ]
+                  },
+                  {
+                    "backend": "chatsvcagg",
+                    "origin": "https://chatsvcagg.teams.microsoft.com",
+                    "scopes": [
+                      "https://chatsvcagg.teams.microsoft.com/.default",
+                      "openid",
+                      "profile",
+                      "offline_access"
+                    ]
+                  },
+                  {
+                    "backend": "substrate",
+                    "origin": "https://substrate.office.com",
+                    "scopes": [
+                      "https://substrate.office.com/.default",
+                      "openid",
+                      "profile",
+                      "offline_access"
+                    ]
                   }
                 ]
               },
