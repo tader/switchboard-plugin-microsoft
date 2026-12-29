@@ -1,4 +1,3 @@
-import { Buffer } from "node:buffer";
 import fs from "node:fs/promises";
 import path from "node:path";
 import {
@@ -10,35 +9,14 @@ import {
 const fail = (code: string, status = 400): never => {
   throw Object.assign(Error(code), { code, status });
 };
-export interface CursorStore {
-  get(key: string): Promise<string | null>;
-  batch(commands: { op: string; key: string; value: string | null }[]): Promise<boolean>;
-}
 export class Cursors {
-  storage?: CursorStore;
   root: string;
   pending?: Promise<Buffer>;
-  constructor(root: string, storage?: CursorStore) {
-    this.storage = storage;
+  constructor(root: string) {
     this.root = root;
   }
   async key() {
     return (this.pending ??= (async () => {
-      if (this.storage) {
-        const key = "mail-cursor-signing-key";
-        let value = await this.storage.get(key);
-        if (!value) {
-          const candidate = randomBytes(32).toString("base64url");
-          const inserted = await this.storage.batch([
-            { op: "check", key, value: null },
-            { op: "set", key, value: candidate },
-          ]);
-          value = inserted ? candidate : await this.storage.get(key);
-        }
-        const bytes = Buffer.from(value ?? "", "base64url");
-        if (bytes.length !== 32) fail("cursor_key_invalid", 503);
-        return bytes;
-      }
       await fs.mkdir(this.root, { recursive: true, mode: 0o700 });
       const target = path.join(this.root, "email-cursors.key");
       try {

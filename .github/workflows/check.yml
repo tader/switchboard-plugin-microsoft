@@ -14,8 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -27,7 +25,6 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - run: npm ci
       - run: npm run check
-      - run: node scripts/build-isolation.mjs --check
       - run: npm run build:content
       - run: git diff --exit-code -- plugins/microsoft/vendor
       - run: npm test
@@ -55,17 +52,3 @@ jobs:
       - run: npm run integration:output
         env:
           SWITCHBOARD_ROOT: ${{ github.workspace }}/switchboard-preview-core
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: tader/switchboard
-          ref: ffb90f80dffa05f766a2fe3f38f19ed74d3ec83d # v0.29.0
-          path: .isolated-core
-          persist-credentials: false
-      - run: npm ci --ignore-scripts --prefix .isolated-core
-      - name: Verify isolated upgrades
-        run: |
-          node scripts/isolated-account.mjs
-          node scripts/isolated-web.mjs
-          node scripts/isolated-content-test.mjs
-        env:
-          SWITCHBOARD_CORE: ${{ github.workspace }}/.isolated-core
