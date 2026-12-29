@@ -36,4 +36,4 @@ For `setTeamsReadState`, put a separate `idempotencyKey` in each `updates[]` ite
 
 Reactions use adapter IDs: `like`, `heart`, `laugh`, `surprised`, `sad`, `angry`, or custom IDs returned by `listTeamsMessageReactions` with `canSet: true`. Raw emoji are rejected. The catalog is incomplete; input compatibility does not guarantee server support.
 
-A 503 `signin_required` needs a person to reconnect the Microsoft Authentication source on the device holding the browser profile.
+A 503 `signin_required` needs a person to sign in on the device holding the browser session. For an authentication source, reconnect that source on its device; for a legacy local browser connection, use Teams login or reconnect locally. Retrying data calls alone will not complete sign-in. Imported-token connections require a replacement token bundle instead.

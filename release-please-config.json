@@ -102,11 +102,6 @@
           "type": "json",
           "path": "plugin.json",
           "jsonpath": "$.version"
-        },
-        {
-          "type": "json",
-          "path": "openapi/teams.json",
-          "jsonpath": "$.info.version"
         }
       ],
       "initial-version": "0.11.0"

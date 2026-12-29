@@ -15,9 +15,9 @@ You need a Microsoft account that can create app registrations. Any personal acc
 1. Open the [Microsoft Entra admin center](https://entra.microsoft.com), go to **App registrations** (under *Entra ID*, or *Identity → Applications* in older versions of the admin center) and choose **New registration**.
 2. Name it, for example *Switchboard*.
 3. Under **Supported account types**, choose who may sign in:
-   - **Accounts in any organizational directory and personal Microsoft accounts** for both work and personal accounts. In Switchboard, set *Default tenant* to `common`.
+   - **Accounts in any organizational directory and personal Microsoft accounts** for both work and personal accounts. In Switchboard, set *Accounts* to *Work, school and personal*.
    - **Accounts in this organizational directory only** for one organization. In Switchboard, enter the tenant ID as each connection's *Tenant*, under *Advanced*.
-   - **Personal Microsoft accounts only**. In Switchboard, set *Default tenant* to `consumers`.
+   - **Personal Microsoft accounts only**. In Switchboard, set *Accounts* to *Personal*.
 4. Under **Redirect URI**, choose **Web** and enter:
 
    ```text
@@ -48,7 +48,7 @@ Microsoft asks each user to approve the permissions when they connect. Strictly,
 
 Switchboard offers two ways to sign in. Set up one or both.
 
-**Sign in with OAuth** (through the browser) needs a client secret:
+**Sign in with Microsoft** (through the browser) needs a client secret:
 
 1. Go to **Certificates & secrets → Client secrets → New client secret**.
 2. Choose an expiry and **Add**, then copy the secret's **Value**. It is shown only once.
@@ -56,7 +56,7 @@ Switchboard offers two ways to sign in. Set up one or both.
 > [!IMPORTANT]
 > Client secrets expire, after 24 months at most. Put a reminder in your calendar: once it expires, browser sign-in and token refreshes fail until you add a new secret in Switchboard.
 
-**Sign in with a device code** (at microsoft.com/devicelogin) needs no secret:
+**Sign in with a code** (at microsoft.com/devicelogin) needs no secret:
 
 1. Go to **Authentication** (or **Authentication → Settings**).
 2. Turn on **Allow public client flows** and save.
@@ -65,7 +65,7 @@ This is the simplest option for personal use, and it also works when browser red
 
 ## 4. Enter it in Switchboard
 
-Under **Plugins → Microsoft → Settings**, enter the Application (client) ID and, for browser sign-in, the client secret. Enter the default tenant matching step 1 and save. Use `organizations` for work and school accounts only. Users can now connect their Microsoft accounts.
+Under **Plugins → Microsoft → Settings**, enter the Application (client) ID and, for browser sign-in, the client secret. Choose which accounts may sign in, matching step 1, and save. Users can now connect their Microsoft accounts.
 
 ## Using an app with a localhost redirect URI
 
@@ -85,7 +85,7 @@ What to enter in Switchboard depends on the platform the redirect URI is registe
 | **Mobile and desktop applications** | Leave empty: Microsoft treats the app as a public client and refuses secrets |
 | **Single-page application** | Does not work: Microsoft only lets browsers redeem these sign-ins (`AADSTS9002327`) |
 
-If the app allows public client flows, **Sign in with a device code** avoids redirect URIs altogether.
+If the app allows public client flows, **Sign in with a code** avoids redirect URIs altogether.
 
 ## Troubleshooting
 
@@ -94,8 +94,8 @@ If the app allows public client flows, **Sign in with a device code** avoids red
 | `AADSTS50011` … *redirect URI … does not match* | The redirect URI in step 1 must be exactly `{{callbackUrl}}`, of type **Web**. |
 | `AADSTS700016` *application … was not found*, or `AADSTS700038` *not a valid application identifier* | The client ID is wrong, or the account type does not match the registration's supported account types (step 1). |
 | `AADSTS7000215` *Invalid client secret* | Copy the secret's **Value**, not its ID. Or the secret expired: add a new one (step 3). |
-| `AADSTS7000218` … *client_assertion or client_secret* | Sign in with a device code needs **Allow public client flows** turned on (step 3). With a **Web** redirect URI, a client secret is required. |
+| `AADSTS7000218` … *client_assertion or client_secret* | Sign in with a code needs **Allow public client flows** turned on (step 3). With a **Web** redirect URI, a client secret is required. |
 | `AADSTS700025` *Client is public so neither 'client_assertion' nor 'client_secret' should be presented* | The redirect URI is registered as *Mobile and desktop*: leave the client secret empty. If an administrator set one in the plugin settings, use your own client ID under *Advanced* instead. |
 | *Need admin approval* | Ask an administrator to grant consent (step 2). |
-| `AADSTS50020` … *does not exist in tenant* | A personal account is signing in to an app that allows only one organization, or the other way around. Check *Default tenant* in Switchboard's settings. |
+| `AADSTS50020` … *does not exist in tenant* | A personal account is signing in to an app that allows only one organization, or the other way around. Check *Accounts* in Switchboard's settings. |
 | Calls fail with `403` | The connection lacks a permission. Reconnect with a higher *Access* level, and check the permission is added in step 2. |

@@ -11,12 +11,10 @@ Use your existing Microsoft web access without registering an application. This 
 ## Connect on your laptop
 
 1. Install **Microsoft Authentication** (`plugins/microsoft-authentication`) on the computer used for sign-in, with Edge or Chrome available. Install the Microsoft product plugins you want. Update the shared **Microsoft** helper before adding Word, PowerPoint or Org Explorer to an existing installation.
-2. On that computer, add a **Microsoft Authentication** connection and choose **Sign in through the local browser**. Review the browser access prompt. The browser has ordinary access to internet and local addresses, including during redirects. Complete sign-in in the dedicated Edge or Chrome window. The window closes when authentication finishes. Switchboard shows browser sign-in instructions; no device code is needed. Upgrade Switchboard if browser sign-in is reported as unavailable.
-3. Add Outlook Mail, Calendar, OneDrive, To Do, Excel, Teams, Word, PowerPoint, Org Explorer or Microsoft Graph. Choose **Use a browser account**, select your authentication connection and choose its access level.
+2. Add a **Microsoft Authentication** connection and choose **Sign in through local browser**. Complete sign-in in the dedicated Edge or Chrome window. The window closes when authentication finishes. Switchboard shows browser sign-in instructions; no device code is needed. Upgrade Switchboard if browser sign-in is reported as unavailable.
+3. Add Outlook Mail, Calendar, OneDrive, To Do, Excel, Teams, Word, PowerPoint, Org Explorer or Microsoft Graph. Choose **Use Microsoft Authentication**, select your authentication connection and choose its access level.
 
-Connect creates a dedicated profile. Reconnect opens that profile and checks that you sign in to the same account. Switchboard normally renews tokens over HTTP. For automatic browser renewal, approve **silent-renewal** at installation and enable silent renewal on the connection. Otherwise, reconnect when Microsoft requires another sign-in.
-
-Before updating from a non-isolated version, back up your instance. Keep the original account connection and browser profile until the administrator has reviewed the offline migration. The old browser path setting is archived. New profiles use the browser selected by Switchboard.
+Connect and Reconnect open the dedicated authentication window immediately, reusing the saved browser profile. Automatic credential renewal can still use silent authentication.
 
 The browser is used only for authentication. Credentials are encrypted by Switchboard. Data operations call Microsoft APIs directly. Graph and Outlook product connections share a cached credential bundle and serialize renewal. Teams caches its derived API and chat tokens from the same source.
 
@@ -26,7 +24,7 @@ Pair the laptop and server through Switchboard Peers. On the laptop, open the au
 
 On the server, create a local Microsoft product connection using the shared authentication source. The server receives encrypted-at-rest access and refresh credentials; browser profiles and cookies stay on the laptop. Data requests go directly from the server to Microsoft, including while the laptop is offline.
 
-When HTTP renewal stops working, the server requests fresh authentication from the laptop. If enabled, the laptop first tries its saved browser profile headlessly. If Microsoft requires interaction, reconnect the authentication connection on the laptop and complete sign-in there. The server retries source acquisition on its next request. If Microsoft rejects a cached access token, the retry checks the selected source for its current session before renewing that API token. Product connections do not need to be reconnected after source sign-in. When the peer is offline, cached HTTP renewal remains available.
+When HTTP renewal stops working, the server requests fresh authentication from the laptop. The laptop first tries its saved browser profile headlessly. If Microsoft requires interaction, reconnect the authentication connection on the laptop and complete sign-in there. The server retries source acquisition on its next request. If Microsoft rejects a cached access token, the retry checks the selected source for its current session before renewing that API token. Product connections do not need to be reconnected after source sign-in. When the peer is offline, cached HTTP renewal remains available.
 
 Unsharing blocks new transfers and disables linked use once that change reaches the server. Exported Microsoft tokens cannot be recalled from an offline machine. Microsoft session revocation controls the provider's tokens themselves.
 
