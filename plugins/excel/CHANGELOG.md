@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/tader/switchboard-plugin-microsoft/compare/excel-v2.0.0...excel-v3.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* restore the classic plugin implementation for the pre-isolation runtime ([#64](https://github.com/tader/switchboard-plugin-microsoft/issues/64))
+
+### Features
+
+* restore the classic plugin implementation for the pre-isolation runtime ([#64](https://github.com/tader/switchboard-plugin-microsoft/issues/64)) ([e50b8f8](https://github.com/tader/switchboard-plugin-microsoft/commit/e50b8f821febb66d591f2094e266ea349e646404))
+
 ## [2.0.0](https://github.com/tader/switchboard-plugin-microsoft/compare/excel-v1.2.0...excel-v2.0.0) (2026-12-26)
 
 

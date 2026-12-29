@@ -1,7 +1,7 @@
 {
   "id": "word",
   "name": "Word",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Read and edit Word files in OneDrive and SharePoint using Microsoft Authentication.",
   "dependencies": [
     "microsoft",
